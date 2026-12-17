@@ -16,7 +16,7 @@ struct LayeredView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if model.showScopePanel {
+            if model.showScopePanel && !model.busy {
                 Divider()
                 scopePanel
             }
@@ -236,12 +236,7 @@ struct LayeredView: View {
                 .disabled(model.busy)
                 .accessibilityLabel("清理層級")
 
-                if model.activeTier == .advanced {
-                    Button("CodeGraph 受保護引導", systemImage: "shield.lefthalf.filled") {
-                        model.showCodeGraphGuide = true
-                    }
-                    .controlSize(.small)
-                }
+
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -474,7 +469,7 @@ struct LayeredView: View {
                         .foregroundStyle(.orange)
                 }
 
-                if !item.detail.isEmpty {
+                if !item.detail.isEmpty && item.detail != item.state.reason {
                     Text(item.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -566,6 +561,7 @@ struct LayeredView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.canCreateDirectories = false
+        panel.resolvesAliases = false
         if panel.runModal() == .OK, !panel.urls.isEmpty {
             onSelect(panel.urls)
         }

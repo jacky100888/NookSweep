@@ -19,7 +19,7 @@ struct LayeredTierInfo: Sendable {
                 symbol: "bolt.shield",
                 shortSummary: "可安全重建的建置與套件快取，僅此層支援批次選取建議項。",
                 coveredScope: "已加入工作根內具 pom.xml 的 Maven target 一般產物（保留自訂腳本、基準測試與受 Git 追蹤檔）、Chrome 網頁與 Code Cache、IntelliJ 索引、Xcode DerivedData、Gradle transforms，以及 npm／pip／uv 等套件快取。",
-                riskNotice: "自動跳過近期活躍與受保護資料；移至垃圾桶後可由各工具重新建立，不會影響原始碼或設定。",
+                riskNotice: "略過近期使用與受保護項目。請先停止建置並核對路徑，下次使用可能需要重建或重新下載。",
                 selectionPolicyText: "僅本層標記為「建議清理」的項目支援批次選取，其餘項目維持保留。",
                 allowsBatchSelect: true,
                 isHighRisk: false
@@ -29,7 +29,7 @@ struct LayeredTierInfo: Sendable {
                 tier: .advanced,
                 symbol: "wrench.and.screwdriver",
                 shortSummary: "可重裝的相依目錄與受保護工具引導，須逐項個別核對。",
-                coveredScope: "已加入工作根內具 package.json 與有效 lockfile 的 node_modules；自動略過 _wt、.worktrees、暫存目錄與 Git worktree。",
+                coveredScope: "家目錄下所選專案內，具 package.json 與相符 npm v2／v3 package-lock.json 的 node_modules；自動略過 _wt、.worktrees、暫存目錄與 Git worktree。",
                 riskNotice: "絕不碰內嵌 Postgres、資料庫、Git 或工作副本；清理後需自行重新安裝套件。CodeGraph 索引受保護且絕不自動修改，請使用受保護精簡重建引導。",
                 selectionPolicyText: "不提供批次選取，請確認對應專案已停止建置與編輯後逐項個別勾選。",
                 allowsBatchSelect: false,
@@ -72,7 +72,7 @@ struct CodeGraphGuideStep: Identifiable, Sendable {
             id: 1,
             title: "確認停止所有重建與索引程序",
             detail: "開始前先確認沒有進行中的 CodeGraph 重建、背景監控、編輯器索引器或排程正在讀寫 .codegraph。",
-            stopCondition: "若仍有背景重建或未知程序正在存取 .codegraph，立即停止並等待其結束。"
+            stopCondition: "若仍有背景重建或未知程序正在存取 .codegraph，請暫停這份核對，等現有工作自行結束。"
         ),
         CodeGraphGuideStep(
             id: 2,

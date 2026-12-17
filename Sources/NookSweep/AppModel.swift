@@ -9,6 +9,7 @@ enum DeveloperMode: Hashable {
 enum SidebarScope: Hashable {
     case status
     case applications
+    case layered
     case all
     case category(CleanupCategory)
     var category: CleanupCategory? {
@@ -18,6 +19,7 @@ enum SidebarScope: Hashable {
         switch self {
         case .status: "即時狀態"
         case .applications: "軟體移除"
+        case .layered: "分層清理"
         case .all: "智慧清理"
         case .category(let category): category.rawValue
         }
@@ -209,7 +211,7 @@ final class AppModel: ObservableObject {
         focusedID = nil
         scannedAt = nil
         showDetails = false
-        eligibleOnly = !isAIScope
+        eligibleOnly = scope?.category != .developer
         status = "已切換清理範圍，請重新掃描"
         if rescan { startScan() }
     }
@@ -226,9 +228,13 @@ final class AppModel: ObservableObject {
     }
 
     func scopeDidChange() {
+        if scope == .layered {
+            selected.removeAll()
+            confirmCleanup = false
+        }
         focusedID = nil
         showDetails = false
-        eligibleOnly = !isAIScope
+        eligibleOnly = scope?.category != .developer
         if resultIsAIOnly && !isAIScope {
             result = nil
             resultIsAIOnly = false

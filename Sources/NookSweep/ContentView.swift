@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var model = AppModel()
+    @StateObject private var layered = LayeredModel(engine: LayeredEngine())
     @StateObject private var applications = ApplicationsModel(automaticallyScans: false)
     @ObservedObject var monitor: StatusModel
     @ObservedObject var updates: AppUpdateModel
@@ -11,10 +12,12 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             SidebarView(model: model).navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 270)
-                .disabled(model.isCleaning || applications.isRemoving)
+                .disabled(model.isCleaning || applications.isRemoving || layered.busy)
         } detail: {
             if model.scope == .status {
                 StatusView(model: monitor)
+            } else if model.scope == .layered {
+                LayeredView(model: layered)
             } else if model.scope == .applications {
                 ApplicationsView(model: applications)
             } else {
@@ -30,6 +33,11 @@ struct ContentView: View {
                         }
                         .pickerStyle(.segmented).frame(maxWidth: 360).disabled(model.busy)
                         .accessibilityLabel("開發工具分類")
+                        if model.developerMode == .caches {
+                            Button("前往分層清理，逐項檢查開發快取", systemImage: "square.3.layers.3d") {
+                                model.scope = .layered
+                            }.disabled(model.busy)
+                        }
                         Text("切換類別會重新掃描，並取消目前選取。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -78,6 +86,11 @@ struct ContentView: View {
         }
         .onChange(of: model.scope) { _, value in
             model.scopeDidChange()
+            layered.resetSelection()
+            if value == .layered {
+                model.cancelScan()
+                applications.cancelScan()
+            }
             if value == .applications, applications.applications.isEmpty, !applications.busy {
                 applications.startScan()
             }

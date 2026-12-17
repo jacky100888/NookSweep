@@ -24,6 +24,8 @@ struct SidebarView: View {
                     Label("軟體移除", systemImage: "app.badge").tag(SidebarScope.applications)
                 }
                 Section("清理範圍") {
+                    Label(SidebarScope.layered.title, systemImage: "square.3.layers.3d")
+                        .tag(SidebarScope.layered)
                     Label("全部項目", systemImage: "sparkles").tag(SidebarScope.all)
                     ForEach(CleanupCategory.allCases.filter { !$0.isAI }) { category in
                         Label(category.rawValue, systemImage: category.symbol)
