@@ -90,6 +90,7 @@ enum CenterMerge {
     // nearest-ancestor edge. Every member of a nontrivial component then has a mark,
     // including bridges through related paths. No pairwise component expansion.
     static func resolve(_ rows: [CenterItem], exclusions: [UUID: Set<String>] = [:]) throws -> [CenterItem] {
+        try Task.checkCancellation()
         var claims = [Claim]()
         var conflicts = Set<Int>()
         var unknown = Set<Int>()
@@ -114,13 +115,22 @@ enum CenterMerge {
         claims.sort { $0.path.lexicographicallyPrecedes($1.path) }
         var stack = [Claim]()
         var nested = Set<[String]>()
+        var pendingCaches = [(device: Int, cache: Int)]()
         for claim in claims {
             try Task.checkCancellation()
             while let last = stack.last, !claim.path.starts(with: last.path) { stack.removeLast() }
             if let prior = stack.last {
-                let deviceCache = claim.primary && prior.primary &&
-                    exclusions[rows[prior.owner].id]?.contains(rows[claim.owner].url.standardizedFileURL.path) == true
-                if !deviceCache {
+                // Only the outermost device remainder can grant an exception.
+                // A related path, another device or an equal path never qualifies.
+                let device = rows[prior.owner]
+                let cache = rows[claim.owner]
+                if stack.count == 1, prior.primary, claim.primary, prior.path != claim.path,
+                   device.source == .release, device.tier == .review, device.safety == .protected,
+                   cache.source == .release, cache.tier == .review, cache.safety != .safe,
+                   device.relatedURLs.isEmpty, cache.relatedURLs.isEmpty, exclusions[cache.id] == nil,
+                   exclusions[device.id]?.contains(cache.url.standardizedFileURL.path) == true {
+                    pendingCaches.append((prior.owner, claim.owner))
+                } else {
                     if prior.path != claim.path { nested.insert(claim.path) }
                     conflicts.insert(prior.owner)
                     conflicts.insert(claim.owner)
@@ -129,11 +139,26 @@ enum CenterMerge {
             }
             stack.append(claim)
         }
+        // An equal claim may have been popped, or a later claim may overlap
+        // a cache. Each pending edge goes from a root to a leaf, so two linear
+        // passes suffice to revoke every exception in a disputed device.
+        for pair in pendingCaches {
+            try Task.checkCancellation()
+            if conflicts.contains(pair.cache) { conflicts.insert(pair.device) }
+        }
+        for pair in pendingCaches {
+            try Task.checkCancellation()
+            if conflicts.contains(pair.device) {
+                conflicts.insert(pair.cache)
+                nested.insert(keys[pair.cache])
+            }
+        }
         // Keep distinct locations visible, coalesce identical primary paths. A
         // composite measurement cannot be apportioned across conflicting claims.
         let groups = Dictionary(grouping: rows.indices, by: { keys[$0] })
         var result = [CenterItem]()
         for group in groups.values {
+            try Task.checkCancellation()
             let first = group.min { a, b in
                 func rank(_ row: CenterItem) -> Int {
                     if row.source == .index { return 0 }
