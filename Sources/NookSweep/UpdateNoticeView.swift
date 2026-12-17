@@ -7,7 +7,7 @@ struct UpdateNoticeView: View {
         if model.showsUpdateNotice, let release = model.availableRelease {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.down.circle").foregroundStyle(.tint)
-                Text("新版本 \(release.version) 可下載").font(.callout).lineLimit(2)
+                Text("新版本 \(release.version.description) 可下載").font(.callout).lineLimit(2)
                 Spacer(minLength: 0)
                 Link("下載更新", destination: release.pageURL)
                     .buttonStyle(.borderedProminent).controlSize(.small)

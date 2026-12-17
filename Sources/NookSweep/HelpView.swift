@@ -60,7 +60,7 @@ struct HelpView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let release = updates.availableRelease {
-                Link("前往 GitHub 下載 \(release.version)", destination: release.pageURL)
+                Link("前往 GitHub 下載 \(release.version.description)", destination: release.pageURL)
                     .buttonStyle(.borderedProminent)
             }
             Divider()
