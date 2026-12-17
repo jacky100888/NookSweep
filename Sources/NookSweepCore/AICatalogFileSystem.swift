@@ -11,14 +11,14 @@ enum AICatalogFileSystem {
     }
 
     static func canonicalURL(_ url: URL, home: URL) -> URL? {
-        guard let parts = relativeParts(of: url, home: home) else { return nil }
+        guard !containsIndex(url), let parts = relativeParts(of: url, home: home) else { return nil }
         return parts.reduce(home.resolvingSymlinksInPath().standardizedFileURL) {
             $0.appendingPathComponent($1)
         }
     }
 
     static func type(of url: URL, home: URL) throws -> FileAttributeType? {
-        guard let parts = relativeParts(of: url, home: home) else { return nil }
+        guard !containsIndex(url), let parts = relativeParts(of: url, home: home) else { return nil }
         var current = home.resolvingSymlinksInPath().standardizedFileURL
         guard try attributes(at: current)?[.type] as? FileAttributeType == .typeDirectory else { return nil }
         for (index, part) in parts.enumerated() {

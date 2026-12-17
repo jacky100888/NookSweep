@@ -219,7 +219,7 @@ enum AICatalogFiles {
     }
 
     static func children(_ url: URL) throws -> [URL] {
-        guard exists(url), isDirectory(url),
+        guard !containsIndex(url), exists(url), isDirectory(url),
               url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { return [] }
         try Task.checkCancellation()
         return try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
@@ -228,6 +228,7 @@ enum AICatalogFiles {
     }
 
     static func blockReason(_ url: URL, allowMissing: Bool = false) throws -> String? {
+        if containsIndex(url) { return "CodeGraph 索引受保護" }
         guard url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else {
             return "路徑包含符號連結，保留原狀"
         }

@@ -1,8 +1,31 @@
 import Foundation
 
 struct SweepActivity: Sendable {
-    var processes: Set<String> = []
-    var openPaths: Set<String> = []
+    var processes: Set<String> { didSet { tools = Self.detectTools(processes) } }
+    private let openPaths: [String]
+    private var tools: Set<String>
+
+    init(processes: Set<String> = [], openPaths: Set<String> = []) {
+        self.processes = processes
+        self.openPaths = openPaths.map(Self.key).sorted()
+        tools = Self.detectTools(processes)
+    }
+
+    private static func detectTools(_ processes: Set<String>) -> Set<String> {
+        Set(processes.compactMap {
+            AIProcessActivity.toolID(processName: ($0 as NSString).lastPathComponent, executablePath: $0)
+        })
+    }
+
+    func usesAI(_ item: CleanupItem, manual: Bool) -> Bool {
+        guard let tool = item.aiToolID, !(manual && item.category == .aiWorktrees) else { return false }
+        return tools.contains(tool)
+    }
+
+    private static func key(_ raw: String) -> String {
+        let path = raw.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+        return path.hasPrefix("/private/var/") || path.hasPrefix("/private/tmp/") ? String(path.dropFirst(8)) : path
+    }
 
     static func current() throws -> Self {
         let names = try sweepCommand("/bin/ps", ["-ax", "-o", "comm="])
@@ -23,16 +46,21 @@ struct SweepActivity: Sendable {
             return patterns.contains { executable == $0 || executable.hasPrefix($0 + " ") ||
                 command.lowercased().contains("/" + $0 + ".app/") }
         }) { return true }
-        func key(_ raw: String) -> String {
-            let path = raw.lowercased()
-            return path.hasPrefix("/private/var/") || path.hasPrefix("/private/tmp/") ? String(path.dropFirst(8)) : path
+        return busy(paths: [plan.url] + plan.guards + [plan.project].compactMap { $0 })
+    }
+
+    func busy(paths: [URL]) -> Bool {
+        func first(atLeast key: String) -> String? {
+            var low = 0, high = openPaths.count
+            while low < high {
+                let mid = low + (high - low) / 2
+                if openPaths[mid] < key { low = mid + 1 } else { high = mid }
+            }
+            return low == openPaths.count ? nil : openPaths[low]
         }
-        let root = key(plan.url.path)
-        let project = plan.project.map { key($0.path) }
-        return openPaths.contains {
-            let path = key($0)
-            return path == root || path.hasPrefix(root + "/") ||
-                (project.map { path == $0 || path.hasPrefix($0 + "/") } ?? false)
+        return paths.contains {
+            let root = Self.key($0.path)
+            return first(atLeast: root) == root || first(atLeast: root + "/")?.hasPrefix(root + "/") == true
         }
     }
 }
@@ -109,6 +137,9 @@ public actor LayeredEngine: LayeredCleaning {
     private let applications: URL
     private let activity: @Sendable () throws -> SweepActivity
     private let trashOperation: @Sendable (URL) throws -> URL
+    private(set) var indexes = Set<URL>()
+    private(set) var lastActivity: SweepActivity?
+    private(set) var inspectedCount = 0
     private var tickets: [UUID: Ticket] = [:]
 
     public init() {
@@ -130,6 +161,7 @@ public actor LayeredEngine: LayeredCleaning {
         try Task.checkCancellation()
         let catalog = SweepCatalog(home: home, applications: applications)
         try catalog.collect(scope, progress: progress)
+        indexes = catalog.indexes
         var items = catalog.preserved
         var next: [UUID: Ticket] = [:]
         let snapshot: SweepActivity?
@@ -145,7 +177,9 @@ public actor LayeredEngine: LayeredCleaning {
             let state: ItemState
             do {
                 guard let snapshot else { throw CleanupError.refused("無法確認程序與開檔狀態") }
-                let result = try plan.inspect(git: git) {
+                let result = try plan.inspect(git: git, indexFound: { location in
+                    if [.modules, .maven].contains(plan.kind) { indexes.insert(location.standardizedFileURL) }
+                }) {
                     progress(ScanProgress(path: plan.url.path, fileCount: count + $0))
                 }
                 value = result
@@ -160,21 +194,35 @@ public actor LayeredEngine: LayeredCleaning {
             }
             let retained = value == nil && !plan.guidance.isEmpty ? retainedSize(plan.url, excluding: []) : nil
             let detail = state.reason.map { [$0, plan.guidance].filter { !$0.isEmpty }.joined(separator: " ") } ?? plan.explanation
-            let item = SweepCandidate(url: plan.url, title: plan.title, tier: plan.kind.tier,
+            var item = SweepCandidate(url: plan.url, title: plan.title, tier: plan.kind.tier,
                 bytes: value?.bytes ?? retained, state: state, detail: detail)
+            item.kind = plan.kind
+            item.measurement = value
             if item.isEligible, let value { next[item.id] = Ticket(plan: plan, measurement: value) }
             items.append(item)
         }
         try Task.checkCancellation()
+        lastActivity = snapshot
+        inspectedCount = count
         tickets = next
         return SweepPreview(items: items.sorted { ($0.bytes ?? 0) > ($1.bytes ?? 0) }, warnings: catalog.warnings)
     }
 
     public func move(ids: Set<UUID>, confirmedReview: Bool) -> CleanupReport {
+        consume(ids: ids, confirmedReview: confirmedReview, centerReviews: nil)
+    }
+
+    func moveFromCenter(ids: Set<UUID>, reviewed: Set<UUID>) -> CleanupReport {
+        consume(ids: ids, confirmedReview: false, centerReviews: reviewed)
+    }
+
+    private func consume(ids: Set<UUID>, confirmedReview: Bool, centerReviews: Set<UUID>?) -> CleanupReport {
+        let required = ids.filter { tickets[$0]?.plan.kind.tier != .priority }
         let selected = ids.compactMap { tickets[$0] }.sorted { $0.plan.url.path < $1.plan.url.path }
         tickets.removeAll()
         guard let tier = selected.first?.plan.kind.tier, selected.count == ids.count,
-              selected.allSatisfy({ $0.plan.kind.tier == tier }), tier != .review || confirmedReview,
+              centerReviews.map({ $0 == required }) ??
+                (selected.allSatisfy({ $0.plan.kind.tier == tier }) && (tier != .review || confirmedReview)),
               !sweepOverlap(selected.map(\.plan.url)) else {
             return CleanupReport(moved: [], failures: ["選取已失效、跨層、路徑重疊或尚未覆核，請重新掃描"])
         }
@@ -205,7 +253,7 @@ public actor LayeredEngine: LayeredCleaning {
 }
 
 func sweepOverlap(_ urls: [URL]) -> Bool {
-    let paths = urls.map { $0.standardizedFileURL.pathComponents.map { $0.lowercased() } }
+    let paths = urls.map(CenterMerge.key)
         .sorted { $0.lexicographicallyPrecedes($1) }
     return zip(paths, paths.dropFirst()).contains { $1.starts(with: $0) }
 }

@@ -15,23 +15,24 @@ extension CleanupEngine {
         var items: [CleanupItem] = []
         var warnings: [String] = []
         var totalFiles = 0
-        var seen = Set<String>()
+        let centered = centerActivity != nil
         let catalog = try catalogEntries(warnings: &warnings, manualWorktreeReview: manualWorktreeReview)
         func inspect(_ url: URL, entry: AICatalogEntry? = nil) throws {
             try Task.checkCancellation()
-            guard seen.insert(url.standardizedFileURL.path).inserted else { return }
             progress(ScanProgress(path: url.path, fileCount: totalFiles))
             do {
                 let root = try validatedRoot(for: url, knownEntry: entry)
                 guard categories == nil || categories?.contains(root.category) == true else { return }
                 guard root.category != .aiHistory || includeAIHistory || inventoryAIHistory else { return }
                 if reservedForLayered(url, category: root.category) {
+                    if centered { return }
                     items.append(CleanupItem(url: url, category: root.category, bytes: 0, fileCount: 0,
                         modified: .distantPast, state: .blocked("請到分層清理檢查個別項目"), fingerprint: ""))
                     return
                 }
                 let base = totalFiles
-                let group = try measureGroup(url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI) {
+                let group = try measureGroup(url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI,
+                    centerCategory: centerActivity == nil ? nil : root.category) {
                     progress(ScanProgress(path: url.path, fileCount: base + $0))
                 }
                 let value = group.total
@@ -51,6 +52,13 @@ extension CleanupEngine {
             } catch is CancellationError { throw CancellationError() }
             catch {
                 warnings.append("\(url.path)：\(error.localizedDescription)")
+                if centered, entry == nil {
+                    let category = (roots + aiCacheRoots).first {
+                        $0.url.path == url.deletingLastPathComponent().path
+                    }?.category ?? .aiHistory
+                    items.append(CleanupItem(url: url, category: category, bytes: 0, fileCount: 0,
+                        modified: .distantPast, state: .blocked(error.localizedDescription), fingerprint: ""))
+                }
                 if let entry, categories == nil || categories?.contains(entry.category) == true,
                    entry.category != .aiHistory || includeAIHistory || inventoryAIHistory {
                     items.append(CleanupItem(url: url, category: entry.category, bytes: 0, fileCount: 0,
@@ -64,6 +72,7 @@ extension CleanupEngine {
         }
         for root in roots + aiCacheRoots {
             try Task.checkCancellation()
+            if centered && root.category == .developer { continue }
             if let categories, !categories.contains(root.category), root.url.lastPathComponent != "Caches" { continue }
             guard manager.fileExists(atPath: root.url.path) else { continue }
             do {
@@ -73,7 +82,7 @@ extension CleanupEngine {
                 let children = try manager.contentsOfDirectory(at: root.url,
                     includingPropertiesForKeys: nil).sorted { $0.path < $1.path }
                 for url in children {
-                    if AICacheCatalog.replacesGenericCache(url, home: home), catalog.contains(where: {
+                    if AICacheCatalog.replacesGenericCache(url, home: home), centered || catalog.contains(where: {
                         $0.url.standardizedFileURL.pathComponents.starts(with: url.standardizedFileURL.pathComponents)
                     }) { continue }
                     try inspect(url)
@@ -84,6 +93,7 @@ extension CleanupEngine {
         if (includeAIHistory || inventoryAIHistory), categories == nil || categories?.contains(.aiHistory) == true {
             for url in try aiHistoryCandidates(warnings: &warnings) { try inspect(url) }
         }
+        try Task.checkCancellation()
         return ScanResult(items: items.sorted { $0.bytes > $1.bytes },
                           warnings: warnings, inspectedCount: totalFiles)
     }

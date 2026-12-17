@@ -16,6 +16,7 @@ private func validateEntry(_ url: URL, _ info: stat) throws {
 }
 
 func sweepData(_ url: URL, limit: Int = 8 << 20) throws -> Data {
+    guard !containsIndex(url) else { throw unsupported }
     try applicationValidateAncestors(url)
     let info = try applicationStat(url)
     try validateEntry(url, info)
@@ -28,7 +29,7 @@ func sweepData(_ url: URL, limit: Int = 8 << 20) throws -> Data {
     return data
 }
 
-private func identity(_ path: String, _ info: stat, full: Bool = true) -> Data {
+func identity(_ path: String, _ info: stat, full: Bool = true) -> Data {
     var record = "\(path)\0\(info.st_dev):\(info.st_ino):\(info.st_mode):\(info.st_uid):\(info.st_gid):\(info.st_flags)"
     if full {
         record += ":\(info.st_nlink):\(info.st_gen):\(info.st_blocks)"
@@ -73,8 +74,8 @@ extension SweepPlan {
         return value.modified > Date().addingTimeInterval(-Double(days) * 86400) ? .recent : .eligible
     }
 
-    func inspect(git: SweepGit, progress: (Int) -> Void) throws -> Measurement {
-        try measureTree(git: git, finalPass: false, progress: progress)
+    func inspect(git: SweepGit, indexFound: (URL) -> Void = { _ in }, progress: (Int) -> Void) throws -> Measurement {
+        try measureTree(git: git, finalPass: false, indexFound: indexFound, progress: progress)
     }
 
     // After the last process query, enumerate again instead of trusting the root
@@ -87,7 +88,7 @@ extension SweepPlan {
         }
     }
 
-    private func measureTree(git: SweepGit, finalPass: Bool, progress: (Int) -> Void) throws -> Measurement {
+    private func measureTree(git: SweepGit, finalPass: Bool, indexFound: (URL) -> Void = { _ in }, progress: (Int) -> Void) throws -> Measurement {
         try applicationValidateAncestors(url)
         let parent = url.deletingLastPathComponent()
         let volume = try applicationStat(parent).st_dev
@@ -135,6 +136,7 @@ extension SweepPlan {
         while let current = pending.popLast() {
             try Task.checkCancellation()
             if current.lastPathComponent.lowercased() == ".codegraph" {
+                if applicationFileType(try applicationStat(current)) == S_IFDIR { indexFound(current) }
                 throw CleanupError.refused("CodeGraph 索引受保護")
             }
             let info = try applicationStat(current)

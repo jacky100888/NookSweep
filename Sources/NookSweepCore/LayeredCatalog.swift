@@ -6,6 +6,7 @@ func sweepStat(_ url: URL) throws -> stat? {
 }
 
 func sweepChildren(_ url: URL) throws -> [URL] {
+    guard !containsIndex(url) else { throw CleanupError.refused("CodeGraph 索引受保護") }
     try applicationValidateAncestors(url)
     return try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
         .sorted { $0.path < $1.path }
@@ -26,8 +27,11 @@ final class SweepCatalog {
     var plans: [SweepPlan] = []
     var warnings: [String] = []
     var preserved: [SweepCandidate] = []
-    private var seen = Set<String>()
+    var indexes = Set<URL>()
+    private var deviceCaches: [String: Set<String>] = [:]
     private var visited = Set<String>()
+    private var releaseRoots = Set<String>()
+    private var sharedEntries = [String: [URL]]()
 
     init(home: URL, applications: URL) {
         self.home = home
@@ -40,37 +44,63 @@ final class SweepCatalog {
         catch { warnings.append("\(url.path) — \(error.localizedDescription)"); return [] }
     }
 
-    private func keep(_ url: URL, _ title: String, _ tier: SweepTier, _ reason: String) {
-        if seen.insert(url.standardizedFileURL.path.lowercased()).inserted {
-            preserved.append(SweepCandidate(url: url, title: title, tier: tier, bytes: tier == .review ?
-                retainedSize(url, excluding: Set(plans.filter { $0.kind.tier == .review }.map { $0.url.standardizedFileURL.path })) : nil,
-                state: .blocked(reason), detail: reason))
-        }
+    private func keep(_ url: URL, _ title: String, _ tier: SweepTier, _ reason: String, kind: SweepKind? = nil) {
+        let exclusions = deviceCaches[url.standardizedFileURL.path] ?? []
+        var row = SweepCandidate(url: url, title: title, tier: tier, bytes: tier == .review ?
+            retainedSize(url, excluding: exclusions) : nil, state: .blocked(reason), detail: reason)
+        row.kind = kind
+        row.excludedCaches = exclusions
+        preserved.append(row)
     }
 
     private func offer(_ url: URL, _ kind: SweepKind, _ title: String, project: URL? = nil, guards: [URL] = []) {
+        if let project, kind == .iosCache || kind == .androidCache {
+            deviceCaches[project.standardizedFileURL.path, default: []].insert(url.standardizedFileURL.path)
+        }
         do {
             try applicationValidateAncestors(url)
-            guard seen.insert(url.standardizedFileURL.path.lowercased()).inserted else { return }
             plans.append(SweepPlan(url: url, kind: kind, title: title, project: project, guards: guards))
         } catch let error as NSError where error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT) {
             return
         } catch {
             let guidance = SweepPlan(url: url, kind: kind, title: title).guidance
-            keep(url, title, kind.tier, [error.localizedDescription, guidance].filter { !$0.isEmpty }.joined(separator: " "))
+            keep(url, title, kind.tier, [error.localizedDescription, guidance].filter { !$0.isEmpty }.joined(separator: " "), kind: kind)
         }
     }
 
     func collect(_ scope: SweepScope, progress: (ScanProgress) -> Void) throws {
         progress(ScanProgress(path: home.path, fileCount: 0))
         try Task.checkCancellation()
-        let caches = home.appendingPathComponent("Library/Caches")
+        releaseRoots = Set(scope.releaseProjects.map { $0.standardizedFileURL.path })
+        for source in CenterSource.allCases {
+            try Task.checkCancellation()
+            switch source {
+            case .application:
+                try applicationsAndBrowsers(home.appendingPathComponent("Library/Caches"))
+            case .development:
+                developmentCaches(home.appendingPathComponent("Library/Caches"))
+                for root in scope.workspaces { try workspace(root, releases: false, progress: progress) }
+            case .release:
+                for root in scope.releaseProjects { try workspace(root, releases: true, progress: progress) }
+                releaseAssets(scope)
+            case .index, .ai:
+                // Index discovery shares the workspace walk. AI uses the inventory catalog.
+                continue
+            }
+        }
+    }
+
+    private func applicationsAndBrowsers(_ caches: URL) throws {
+        try lark(caches)
         for profile in children(caches.appendingPathComponent("Google/Chrome"))
             where profile.lastPathComponent.wholeMatch(of: /Default|Profile [0-9]+/) != nil {
             for name in ["Cache", "Code Cache"] {
                 offer(profile.appendingPathComponent(name), .chrome, "Chrome \(profile.lastPathComponent) \(name)")
             }
         }
+    }
+
+    private func developmentCaches(_ caches: URL) {
         for ide in children(caches.appendingPathComponent("JetBrains"))
             where ide.lastPathComponent.wholeMatch(of: /IntelliJIdea[0-9]+(\.[0-9]+)*/) != nil {
             offer(ide.appendingPathComponent("index"), .idea, "IntelliJ 索引")
@@ -105,9 +135,9 @@ final class SweepCatalog {
                 offer(bucket, .uv, "uv \(bucket.lastPathComponent)")
             }
         }
-        try lark(caches)
-        for root in scope.workspaces { try workspace(root, releases: false, progress: progress) }
-        for root in scope.releaseProjects { try workspace(root, releases: true, progress: progress) }
+    }
+
+    private func releaseAssets(_ scope: SweepScope) {
         if scope.archives {
             for date in children(home.appendingPathComponent("Library/Developer/Xcode/Archives"))
                 where date.lastPathComponent.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}/) != nil {
@@ -201,7 +231,14 @@ final class SweepCatalog {
                     }
                     parent.deleteLastPathComponent()
                 }
-                let entries = try sweepChildren(dir)
+                let key = dir.standardizedFileURL.path
+                let entries = try sharedEntries.removeValue(forKey: key) ?? sweepChildren(dir)
+                if !releases && releaseRoots.contains(key) { sharedEntries[key] = entries }
+                for child in entries where child.lastPathComponent.lowercased() == ".codegraph" {
+                    if let info = try? applicationStat(child), applicationFileType(info) == S_IFDIR {
+                        indexes.insert(child.standardizedFileURL)
+                    }
+                }
                 let names = Set(entries.map(\.lastPathComponent))
                 if releases {
                     let markers = entries.filter {
@@ -221,7 +258,12 @@ final class SweepCatalog {
                     continue
                 } else {
                     if names.contains("pom.xml") {
-                        for output in children(dir.appendingPathComponent("target")) where !sweepExcluded(output.lastPathComponent) {
+                        for output in children(dir.appendingPathComponent("target")) {
+                            if output.lastPathComponent.lowercased() == ".codegraph",
+                               let info = try? applicationStat(output), applicationFileType(info) == S_IFDIR {
+                                indexes.insert(output.standardizedFileURL)
+                            }
+                            guard !sweepExcluded(output.lastPathComponent) else { continue }
                             offer(output, .maven, "Maven \(output.lastPathComponent)", project: dir,
                                   guards: [dir.appendingPathComponent("pom.xml")])
                         }

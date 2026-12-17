@@ -155,13 +155,23 @@ public enum CleanupError: LocalizedError {
 public actor CleanupEngine {
     let home: URL
     let activity: @Sendable () -> Set<String>
+    let centerActivity: (@Sendable () throws -> SweepActivity)?
     let trashOperation: @Sendable (URL) throws -> URL
     public init(home: URL = FileManager.default.homeDirectoryForCurrentUser,
                 activity: @escaping @Sendable () -> Set<String> = { AIProcessActivity.runningToolIDs() },
                 trashOperation: (@Sendable (URL) throws -> URL)? = nil) {
         self.home = home.standardizedFileURL
         self.activity = activity
+        centerActivity = nil
         self.trashOperation = trashOperation ?? { try systemTrash($0) }
     }
 
+    init(centerHome: URL, activity: @escaping @Sendable () -> Set<String>,
+         centerActivity: @escaping @Sendable () throws -> SweepActivity,
+         trashOperation: @escaping @Sendable (URL) throws -> URL) {
+        home = centerHome.standardizedFileURL
+        self.activity = activity
+        self.centerActivity = centerActivity
+        self.trashOperation = trashOperation
+    }
 }

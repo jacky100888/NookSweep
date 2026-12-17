@@ -145,11 +145,13 @@ func retainedSize(_ root: URL, excluding: Set<String>) -> Int64? {
         try applicationValidateAncestors(root)
         let device = try applicationStat(root).st_dev
         var total: Int64 = 0
+        let cacheKeys = Set(excluding.map { CenterMerge.key(URL(fileURLWithPath: $0)) })
         var seen = Set<ino_t>()
         var pending = [root]
         while let item = pending.popLast() {
             try Task.checkCancellation()
-            guard !excluding.contains(item.standardizedFileURL.path), item.lastPathComponent.lowercased() != ".codegraph" else { continue }
+            guard item.lastPathComponent.lowercased() != ".codegraph",
+                  cacheKeys.isEmpty || !cacheKeys.contains(CenterMerge.key(item)) else { continue }
             let info = try applicationStat(item)
             guard info.st_dev == device, seen.insert(info.st_ino).inserted else { continue }
             switch applicationFileType(info) {

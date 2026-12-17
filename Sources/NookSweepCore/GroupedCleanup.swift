@@ -4,9 +4,11 @@ import Foundation
 struct GroupMeasurement {
     let total: Measurement
     let paths: [(url: URL, bytes: Int64)]
+    let measurements: [URL: Measurement]
 }
 
 func measureGroup(_ url: URL, relatedURLs: [URL], protectGeneric: Bool = false,
+                  centerCategory: CleanupCategory? = nil,
                   progress: (Int) -> Void = { _ in }) throws -> GroupMeasurement {
     let urls = [url] + relatedURLs.sorted { $0.path < $1.path }
     var digest = SHA256()
@@ -14,10 +16,13 @@ func measureGroup(_ url: URL, relatedURLs: [URL], protectGeneric: Bool = false,
     var count = 0
     var modified = Date.distantPast
     var paths: [(url: URL, bytes: Int64)] = []
+    var measurements = [URL: Measurement]()
     var primaryFingerprint = ""
     for target in urls {
         let base = count
-        let result = try measure(target, protectGeneric: protectGeneric) { progress(base + $0) }
+        if let centerCategory, centerCategory != .aiWorktrees { try validateInventoryPath(target) }
+        let result = try measure(target, protectGeneric: protectGeneric || centerCategory == .aiCaches) { progress(base + $0) }
+        measurements[target] = result
         if paths.isEmpty { primaryFingerprint = result.fingerprint }
         digest.update(data: Data("\(target.standardizedFileURL.path)\u{0}\(result.fingerprint)".utf8))
         bytes += result.bytes
@@ -28,7 +33,22 @@ func measureGroup(_ url: URL, relatedURLs: [URL], protectGeneric: Bool = false,
     let fingerprint = relatedURLs.isEmpty ? primaryFingerprint :
         digest.finalize().map { String(format: "%02x", $0) }.joined()
     return GroupMeasurement(total: Measurement(bytes: bytes, fileCount: count, modified: modified,
-                                               fingerprint: fingerprint), paths: paths)
+                                               fingerprint: fingerprint), paths: paths, measurements: measurements)
+}
+
+// Ordinary files have no authority over repository contents. Project outputs
+// and worktrees have dedicated Git inspectors and never take this path.
+func validateInventoryPath(_ target: URL) throws {
+    try applicationValidateAncestors(target)
+    var parent = target.deletingLastPathComponent()
+    guard access(parent.path, W_OK | X_OK) == 0 else { throw CleanupError.refused("無法確認搬移權限") }
+    while parent.path != "/" {
+        try Task.checkCancellation()
+        guard try sweepStat(parent.appendingPathComponent(".git")) == nil else {
+            throw CleanupError.refused("位於 Git 專案，保留一般快取與歷史資料")
+        }
+        parent.deleteLastPathComponent()
+    }
 }
 
 struct GroupTrashFailure: LocalizedError {

@@ -28,7 +28,8 @@ extension CleanupEngine {
                         Set((entry?.relatedURLs ?? []).map { $0.standardizedFileURL.path }) else {
                     throw CleanupError.refused("資料類型、使用版本或關聯內容已改變，請重新掃描")
                 }
-                let current = try measureGroup(item.url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI)
+                let current = try measureGroup(item.url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI,
+                    centerCategory: centerActivity == nil ? nil : root.category)
                 guard current.total.fingerprint == item.fingerprint else {
                     throw CleanupError.refused("掃描後內容已改變，請重新掃描")
                 }
@@ -53,6 +54,9 @@ extension CleanupEngine {
                     guard let expected = freshEntry?.metadata.worktreeReview else {
                         throw CleanupError.refused("缺少工作副本風險預覽，請重新掃描")
                     }
+                    if let centerActivity, try centerActivity().busy(paths: [item.url] + item.relatedURLs) {
+                        throw CleanupError.refused("工作副本或 Git 管理目錄使用中")
+                    }
                     let git = try GitInspection(repository: item.url)
                     guard try git.review() == expected else { throw CleanupError.refused("HEAD 或工作副本狀態已改變") }
                     let recovery = try git.createRecoveryReference(expectedHead: expected.headOID)
@@ -65,7 +69,33 @@ extension CleanupEngine {
                         throw CleanupError.refused("建立復原參照後工作副本已改變，已保留參照並停止搬移")
                     }
                 }
-                let destinations = try trashGroup(current.paths, move: trashOperation)
+                let destinations = try trashGroup(current.paths) { target in
+                    if let centerActivity {
+                        let snapshot = try centerActivity()
+                        let paths = target == item.url ? [item.url] + item.relatedURLs : [target]
+                        guard !snapshot.busy(paths: paths),
+                              !snapshot.usesAI(item, manual: manualWorktreeReview) else {
+                            throw CleanupError.refused("檔案或工具使用中，已保留")
+                        }
+                        if target == item.url {
+                            let latest = try catalogEntry(for: target, manualWorktreeReview: manualWorktreeReview)
+                            guard latest?.preservationReason == nil, latest?.metadata == freshEntry?.metadata,
+                                  latest?.relatedURLs == freshEntry?.relatedURLs,
+                                  try validatedRoot(for: target, knownEntry: latest).category == item.category,
+                                  try measureGroup(target, relatedURLs: item.relatedURLs,
+                                      protectGeneric: !item.category.isAI, centerCategory: item.category).total == current.total else {
+                                throw CleanupError.refused("占用檢查後項目或關聯已改變")
+                            }
+                        } else {
+                            if item.category != .aiWorktrees { try validateInventoryPath(target) }
+                            guard try measure(target) == current.measurements[target] else {
+                                throw CleanupError.refused("關聯檔案在搬移期間已改變")
+                            }
+                        }
+                        try Task.checkCancellation()
+                    }
+                    return try trashOperation(target)
+                }
                 if let primary = destinations.first {
                     moved.append(TrashedItem(originalURL: item.url, trashURL: primary.trashURL,
                         bytes: current.total.bytes, relatedMoves: Array(destinations.dropFirst())))

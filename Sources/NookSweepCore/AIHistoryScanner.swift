@@ -17,7 +17,7 @@ extension CleanupEngine {
                 do {
                     let children = try manager.contentsOfDirectory(at: directory,
                         includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey])
-                    for var child in children {
+                    for var child in children where child.lastPathComponent.lowercased() != ".codegraph" {
                         try Task.checkCancellation()
                         child.removeAllCachedResourceValues()
                         let childParts = parts + [child.lastPathComponent]

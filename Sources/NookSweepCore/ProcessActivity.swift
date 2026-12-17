@@ -20,7 +20,7 @@ public enum AIProcessActivity {
         return nil
     }
 
-    public static func runningToolIDs(bundleIdentifiers: Set<String> = []) -> Set<String> {
+    static func bundleTools(_ bundleIdentifiers: Set<String>) -> Set<String> {
         var tools = Set<String>()
         for identifier in bundleIdentifiers {
             let lower = identifier.lowercased()
@@ -32,6 +32,11 @@ public enum AIProcessActivity {
                 tools.insert("opencode")
             }
         }
+        return tools
+    }
+
+    public static func runningToolIDs(bundleIdentifiers: Set<String> = []) -> Set<String> {
+        var tools = bundleTools(bundleIdentifiers)
         let capacity = max(0, Int(proc_listallpids(nil, 0))) + 64
         var pids = [Int32](repeating: 0, count: capacity)
         let count = pids.withUnsafeMutableBytes {

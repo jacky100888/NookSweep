@@ -86,7 +86,7 @@ enum AICacheCatalog {
     static func replacesGenericCache(_ url: URL, home: URL) -> Bool {
         guard let parts = AICatalogFileSystem.relativeParts(of: url, home: home),
               parts.count == 3, parts[0] == "Library", parts[1] == "Caches" else { return false }
-        return applications.contains { $0.0 == parts[2] }
+        return applications.contains { $0.0.caseInsensitiveCompare(parts[2]) == .orderedSame }
     }
 
     private static func isContainer(_ parts: [String], application: String) -> Bool {

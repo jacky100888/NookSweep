@@ -10,19 +10,30 @@ struct Measurement: Equatable {
 
 func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void = { _ in }) throws -> Measurement {
     let manager = FileManager.default
+    guard !containsIndex(url) else { throw CleanupError.refused("CodeGraph 索引受保護") }
+    try applicationValidateAncestors(url)
+    let parent = url.deletingLastPathComponent()
+    let volume = try applicationStat(parent).st_dev
     var pending = [url]
     var bytes: Int64 = 0
     var fileCount = 0
     var inspected = 0
     var modified = Date.distantPast
     var digest = SHA256()
+    var ancestor = parent
+    while ancestor.path != "/" {
+        digest.update(data: identity(ancestor.path, try applicationStat(ancestor), full: false))
+        ancestor.deleteLastPathComponent()
+    }
     let keys: Set<URLResourceKey> = [
         .isSymbolicLinkKey, .isDirectoryKey, .isRegularFileKey, .contentModificationDateKey,
         .fileSizeKey, .fileAllocatedSizeKey, .isUbiquitousItemKey, .isAliasFileKey
     ]
     while var current = pending.popLast() {
         try Task.checkCancellation()
-        if protectGeneric, sweepProtected(current) {
+        let name = current.lastPathComponent.lowercased()
+        if name == "lock" || name.hasSuffix(".lock") || name.hasSuffix(".lck") ||
+            (protectGeneric && sweepProtected(current)) {
             throw CleanupError.refused("包含受保護資料，無法整包清理")
         }
         // URL 可能保留上次掃描的中繼資料，重新驗證前必須清除快取。
@@ -36,11 +47,16 @@ func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void =
             throw CleanupError.refused("無法確認修改時間，已略過")
         }
         modified = max(modified, date)
-        let attributes = try manager.attributesOfItem(atPath: current.path)
-        let identity = "\(attributes[.systemNumber] ?? 0):\(attributes[.systemFileNumber] ?? 0)"
-        let record = "\(current.path)\u{0}\(identity)\u{0}\(values.fileSize ?? 0)\u{0}\(date.timeIntervalSince1970)\n"
-        digest.update(data: Data(record.utf8))
+        let info = try applicationStat(current)
+        guard info.st_dev == volume, info.st_uid == getuid(), info.st_mode & 0o400 != 0,
+              info.st_flags & UInt32(UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND) == 0,
+              applicationFileType(info) == S_IFDIR || (applicationFileType(info) == S_IFREG && info.st_nlink == 1)
+        else { throw CleanupError.refused("擁有者、權限或連結狀態不明") }
+        digest.update(data: identity(current.path, info))
         if values.isDirectory == true {
+            guard name != ".codegraph", applicationFileType(info) == S_IFDIR else {
+                throw CleanupError.refused("索引或目錄已變更，保留原狀")
+            }
             let children = try manager.contentsOfDirectory(at: current,
                 includingPropertiesForKeys: Array(keys)).sorted { $0.path < $1.path }
             pending.append(contentsOf: children.reversed())

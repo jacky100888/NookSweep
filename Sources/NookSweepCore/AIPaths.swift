@@ -110,7 +110,7 @@ extension CleanupEngine {
             try Task.checkCancellation()
             current.removeAllCachedResourceValues()
             let name = current.lastPathComponent.lowercased()
-            if reserved.contains(name) || [".sqlite", ".sqlite3", ".db", "-wal", "-shm", "-journal"].contains(where: name.hasSuffix) {
+            if name == ".codegraph" || reserved.contains(name) || [".sqlite", ".sqlite3", ".db", "-wal", "-shm", "-journal"].contains(where: name.hasSuffix) {
                 return "包含設定、記憶、憑證或資料庫，保留原狀"
             }
             let values = try current.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])

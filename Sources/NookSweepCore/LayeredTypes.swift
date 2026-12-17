@@ -26,6 +26,11 @@ public struct SweepCandidate: Identifiable, Sendable {
     public let bytes: Int64?
     public let state: ItemState
     public let detail: String
+    // Typed provenance for center routing. Only an explicitly measured device
+    // remainder may coexist with its own, separately measured cache leaves.
+    var kind: SweepKind?
+    var measurement: Measurement?
+    var excludedCaches: Set<String> = []
     public var isEligible: Bool { state == .eligible && (bytes ?? 0) > 0 }
     public var recommended: Bool { tier == .priority && isEligible }
 
