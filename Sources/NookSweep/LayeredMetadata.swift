@@ -51,8 +51,8 @@ struct LayeredTierInfo: Sendable {
                 tier: .review,
                 symbol: "exclamationmark.shield",
                 shortSummary: "發佈產物與模擬器／封存高風險項目，須另行啟用並逐項覆核。",
-                coveredScope: "僅針對另行指定的「發佈專案」掃描 APK／AAB／IPA 發佈產物，以及您主動勾選啟用的 Xcode Archives、iOS 模擬器與 Android 模擬器明確單位（絕不搬移整個根目錄）。",
-                riskNotice: "高風險！可能涉及 App 簽章與發佈封存、模擬器內測試資料與登入狀態。無法保證安全的項目會自動保留並說明官方管理步驟；操作前須完成額外高風險覆核確認。",
+                coveredScope: "指定專案的 APK／AAB／IPA。另可啟用單份 Xcode 封存、已停止的 iOS 模擬器系統快取與 Android cache.img，保留裝置本身。",
+                riskNotice: "請先備份發佈版本及 dSYM，結束建置並關閉模擬器。每項都要核對路徑，移動前需再次確認。",
                 selectionPolicyText: "禁止批次選取，須逐項個別勾選並完成額外高風險覆核確認。",
                 allowsBatchSelect: false,
                 isHighRisk: true

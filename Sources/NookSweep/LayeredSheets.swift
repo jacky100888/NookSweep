@@ -26,7 +26,7 @@ struct LayeredReviewSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.orange)
                     Text("• 發佈產物（APK／AAB／IPA）與 Xcode Archives 可能涉及簽章紀錄或正式封存，移出前請確認已備份或可重建。")
-                    Text("• iOS／Android 模擬器項目可能包含測試資料、App 狀態與登入設定，移除後將無法在模擬器內保留。")
+                    Text("• 模擬器只整理特定快取，會影響下次啟動。請確認已關機並保留必要的測試資料。")
                     Text("• 請確認目標目前未在執行、不含機密金鑰或唯一備份；不確定的項目請先取消勾選。")
                 }
                 .font(.caption)
@@ -316,7 +316,7 @@ struct LayeredCodeGraphGuideSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label("安全邊界聲明", systemImage: "lock.shield")
                     .font(.subheadline.weight(.semibold))
-                Text("本畫面僅供人工逐步核對精簡重建流程。NookSweep 不會執行任何終端機指令，也不會存取、移動或刪除任何 .codegraph 目錄。若任一步驟未達安全條件，請立即停止並維持既有舊索引。")
+                Text("勾選僅供人工記錄，不會啟動重建。若仍有背景工作或無法確認任一步驟，請保留現有索引，暫停操作。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(12)

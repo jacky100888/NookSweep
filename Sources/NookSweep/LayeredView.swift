@@ -56,6 +56,7 @@ struct LayeredView: View {
             }
             Spacer(minLength: 8)
             Button("CodeGraph 重建引導", systemImage: "shield.lefthalf.filled") {
+                model.codeGraphCheckedSteps.removeAll()
                 model.showCodeGraphGuide = true
             }
             .controlSize(.small)

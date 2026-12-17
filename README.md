@@ -55,6 +55,17 @@ NookSweep 是以 SwiftUI 製作的 macOS 清理與狀態監測工具。先查看
 
 資料移到垃圾桶後仍占用磁碟；清空垃圾桶才會釋放空間。App 不會清空垃圾桶。需要取回時，請從垃圾桶將項目移回原路徑；若應用程式已產生同名資料，先結束它並確認要保留的版本。
 
+## 分層清理
+
+從側欄選「分層清理」，按「開始掃描」。不加專案仍可檢查固定快取位置。加入家目錄內的一或多個工作根可檢查 Maven 與 npm。發佈專案和三種高風險範圍需分開指定。變更範圍後請重掃，切換層級會清空選取。預設不勾選，只有優先清理能批選目前顯示的建議項。
+
+- **優先清理**涵蓋 Maven 標準產物、Chrome 網頁及程式碼快取、IntelliJ 索引、Xcode DerivedData 指定子項、Gradle transforms 和 npm、pip、uv 部分快取。一般掃描保留受保護的上層目錄。遇到自訂輸出、Git 追蹤內容或無法核對的專案時請依保留原因處理。
+- **進階清理**檢查有 package.json 和相符 npm v2／v3 package-lock.json 的 node_modules。只支援可判讀的相依版本與檔案布局。先確認能重新安裝且沒有手動修改。CodeGraph 重建引導只提供核對清單，請等索引工作結束，保留主專案、設定與舊索引，另行驗證新索引後再切換。
+- **Lark**限 LarkInternational 特定舊版更新包、舊日誌與網頁及系統快取。請先完整結束 Lark。有更新任務、下載中或無法核對已安裝版本時保留更新包。
+- **高風險覆核**可另選發佈專案，檢查標準輸出路徑的 APK、AAB、IPA。Xcode 封存以單份為單位，請先備份簽章版本及 dSYM。模擬器只開放已停止且可辨識的 iOS 系統快取與 Android 獨立 cache.img，完整裝置及個人資料保留。先核對每條路徑，再勾選額外確認。
+
+日誌和 Xcode 封存至少閒置 30 天，其他分層項目至少 7 天。掃描可取消。移動前會重新檢查路徑、內容指紋及程序占用，無法確認就保留。請勿在整理期間啟動建置或修改目錄。結果顯示預估和實際移入垃圾桶的容量，移入時不計為已釋放空間。需要復原時請先停止相關工具，再依結果中的原始路徑放回。
+
 ## 清理範圍
 
 | 分類 | 範圍 | 最低閒置天數 |
@@ -67,7 +78,7 @@ NookSweep 是以 SwiftUI 製作的 macOS 清理與狀態監測工具。先查看
 | AI 工具版本 | 已確認早於目前使用版本的 Claude Code 版本檔 | 7 天 |
 | AI 工作副本 | 通過 Git 路徑與登記驗證的 Codex linked worktree；預設須乾淨且已合併，手動整理可放寬內容狀態 | 預設 7 天；手動整理可略過 |
 
-開發工具路徑為 `~/Library/Developer/Xcode/DerivedData`、`~/.npm/_cacache`、`~/.cache/pip`、`~/.cache/uv`、`~/.gradle/caches`。
+既有開發工具掃描根目錄為 `~/Library/Developer/Xcode/DerivedData`、`~/.npm/_cacache`、`~/.cache/pip`、`~/.cache/uv`、`~/.gradle/caches`。
 
 AI 暫存包括 `~/.claude/debug`、`~/.claude/paste-cache`、`~/.claude/shell-snapshots`、`~/.codex/log`、`~/.codex/shell_snapshots` 與 `~/.gemini/logs`。這些目錄可能含提示文字或診斷資訊，清理前仍應查看項目。
 
