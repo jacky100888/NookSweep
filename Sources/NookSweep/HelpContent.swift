@@ -47,11 +47,11 @@ enum HelpTopic: String, CaseIterable, Identifiable {
              HelpSection(title: "2. 篩選與安全選取", body: "掃描結果預設空選。頂部 KPI 膠囊可依「可回收」、「需覆核」、「受保護」即時篩選並保留既有選取；「選取可回收建議項」只會勾選當前可見的低風險「可回收」項目。Lark、node_modules、發佈與模擬器、AI 舊對話與工作副本至少列為「需覆核」，只能逐項手選。若篩選外仍有已選項目，頁面會以琥珀色提示條提醒。"),
              HelpSection(title: "3. 統一覆核與移至垃圾桶", body: "按「預覽並移至垃圾桶…」開啟統一覆核視窗，列出所有選取項目、完整路徑、關聯路徑與風險說明。每筆「需覆核」項目都須在確認頁逐一勾選並完成額外同意，取消或切換導覽不會殘留確認狀態。確認後會逐筆重新驗證再移至系統垃圾桶，不會永久刪除或清空垃圾桶；清空垃圾桶後才會實際釋放磁碟空間。")]
         case .cleaning:
-            [HelpSection(title: "應用程式規則（含 Lark）", body: "共用規則涵蓋一般應用程式快取（閒置 7 天+）、舊記錄檔（閒置 30 天+）、Chrome 網頁與程式碼快取，以及 Lark 安全白名單規則。Lark 僅開放確認比已安裝版本舊且無待更新的更新包、舊日誌與可重建快取，絕不碰帳號、登入狀態與聊天資料庫；執行中或版本不明時一律保留。"),
+            [HelpSection(title: "應用程式規則（含 Lark）", body: "共用規則涵蓋一般應用程式快取（閒置 7 天+）、舊記錄檔（閒置 30 天+）、Chrome 網頁與程式碼快取，以及 Lark 安全白名單規則。Lark 僅開放確認比已安裝版本舊且無待更新的更新包、舊日誌與可重建快取，不異動帳號、登入狀態與聊天資料庫；執行中或版本不明時會保留。"),
              HelpSection(title: "開發與建置（含工作根）", body: "涵蓋 Xcode DerivedData、Gradle transforms、IntelliJ 索引與 npm／pip／uv 套件快取。加入家目錄內的一或多個工作根後，可檢查具 pom.xml 的 Maven target 標準產物與具相符 package-lock.json 的 node_modules（保留自訂腳本、受 Git 追蹤檔與工作副本）。node_modules 列為需覆核，清理後需重新安裝套件。"),
-             HelpSection(title: "AI 工具資料（快取、版本、舊對話與工作副本）", body: "統一列出 Codex、Claude、Cursor、Gemini、ChatGPT 與 OpenCode 的可辨識項目，可在「AI 進階設定」依工具、資料類型、15／30／60 天歷史日期篩選或依工具分組。舊對話須先開啟「允許 AI 舊對話 30天+」才可手選（Codex 索引對話永遠保留）；工作副本預設僅整理乾淨且已合併項目，開啟「手動覆核工作副本」後可預覽含變更或未合併內容，移至垃圾桶前會在原儲存庫建立只新增的 refs/nooksweep/recovery/<uuid> 保留參照。"),
+             HelpSection(title: "AI 工具資料（快取、版本、舊對話與工作副本）", body: "統一列出 Codex、Claude、Cursor、Gemini、ChatGPT 與 OpenCode 的可辨識項目，可在篩選選單依工具、資料類型、15／30／60 天歷史日期篩選或依工具分組。舊對話須先開啟「允許 AI 舊對話 30天+」才可手選（Codex 索引對話維持保留）；工作副本預設僅整理乾淨且已合併項目，開啟「手動覆核工作副本」後可預覽含變更或未合併內容，移至垃圾桶前會在原儲存庫建立只新增的 refs/nooksweep/recovery/<uuid> 保留參照。"),
              HelpSection(title: "發佈與模擬器（獨立高風險範圍）", body: "在「掃描範圍」另行指定發佈專案（僅限標準輸出路徑之 APK／AAB／IPA）或獨立開啟 Xcode Archives、iOS 模擬器快取與 Android cache.img（保留裝置本體與個人資料）。所有項目均列為需覆核，移動前請先備份簽章產物與 dSYM，並關閉模擬器與建置工具。"),
-             HelpSection(title: "可延伸索引管理（只讀引導，含 CodeGraph）", body: "CodeGraph 等開發工具索引屬於「受保護」唯讀項目，永遠不可選取、不遞迴量測、不核發清理票證、不執行任何重建指令。已授權工作根內偵測到索引時會顯示受保護位置與行內「開啟只讀引導」按鈕；即使未掃到實體，也可隨時從工具列「索引引導」開啟人工核對清單。"),
+             HelpSection(title: "索引管理（只讀引導，含 CodeGraph）", body: "CodeGraph 等開發工具索引屬於「受保護」唯讀項目，不可選取、不遞迴量測、不核發清理票證，也不執行任何重建指令。已授權工作根內偵測到索引時會顯示受保護位置與行內「開啟只讀引導」按鈕；即使未掃到實體，也可從工具列「索引引導」開啟人工核對清單。"),
              HelpSection(title: "變更範圍或授權與執行中程序", body: "變更工作根、發佈專案、高風險開關或 AI 授權時，會立即清空舊預覽、選取與確認狀態，避免殘留失效條件。關閉桌面視窗不等於結束背景程式或 CLI；執行中的應用程式與 AI 工具資料會自動保留，請完整結束後重新掃描。")]
         case .applications:
             [HelpSection(title: "預覽與相關資料", body: "掃描 /Applications 與個人 Applications，包含一層子資料夾。選取 App 後可查看名稱、版本、大小與路徑。相關資料可能包含設定、登入狀態與使用者內容，預設全部保留，請確認備份後再選填。"),

@@ -35,8 +35,8 @@ struct IndexGuideProfile: Identifiable, Equatable, Sendable {
         toolName: "CodeGraph",
         markerNames: [".codegraph"],
         symbol: "shield.lefthalf.filled",
-        subtitle: "只讀人工核對清單 · 絕不執行指令、絕不修改或刪除 .codegraph",
-        safetyNotice: "本引導為可延伸的開發工具索引只讀核對模組。勾選僅供人工追蹤進度，NookSweep 不遞迴量測索引、不核發清理票證、不啟動任何重建命令；條件不足時保留原狀即為安全結果。",
+        subtitle: "只讀人工核對清單 · 不執行指令，也不修改或刪除 .codegraph",
+        safetyNotice: "勾選僅供人工追蹤進度，NookSweep 不遞迴量測索引、不核發清理票證，也不啟動任何重建指令；條件不足時保留原狀即可。",
         steps: [
             IndexGuideStep(
                 id: 1,
@@ -47,7 +47,7 @@ struct IndexGuideProfile: Identifiable, Equatable, Sendable {
             IndexGuideStep(
                 id: 2,
                 title: "完整保留主專案、設定與既有舊索引",
-                detail: "保留主專案原始碼、所有設定檔與目前運作中的舊索引；在完成全部驗證前，絕不先行刪除或覆蓋舊索引。",
+                detail: "保留主專案原始碼、所有設定檔與目前運作中的舊索引；在完成全部驗證前，不先行刪除或覆蓋舊索引。",
                 stopCondition: "若無法確認舊索引與設定檔皆已妥善保留，停止操作。"
             ),
             IndexGuideStep(

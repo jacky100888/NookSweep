@@ -34,7 +34,7 @@ struct CenterView: View {
                 } label: {
                     Label("索引引導", systemImage: "book.closed")
                 }
-                .help("開啟可延伸的開發工具索引只讀重建核對引導（含 CodeGraph）")
+                .help("開啟開發工具索引只讀重建核對引導（含 CodeGraph）")
 
                 if model.isScanning {
                     Button {
@@ -94,60 +94,78 @@ struct CenterView: View {
     // MARK: - Header & KPI Bar
 
     private var headerBar: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("清理中心")
-                    .font(.system(size: 22, weight: .semibold))
-                    .lineLimit(1)
-                    .fixedSize()
-                if model.preview == nil {
-                    Text("一次掃描，統一預覽安全原因與回收")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            if model.preview != nil {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        kpiPill(
-                            title: "全部",
-                            safety: nil,
-                            symbol: nil,
-                            foreground: .primary,
-                            background: Color.secondary.opacity(0.12)
-                        )
-                        kpiPill(
-                            title: CenterSafety.safe.rawValue,
-                            safety: .safe,
-                            symbol: CenterTheme.symbol(for: .safe),
-                            foreground: CenterTheme.safeForeground,
-                            background: CenterTheme.safeBackground
-                        )
-                        kpiPill(
-                            title: CenterSafety.review.rawValue,
-                            safety: .review,
-                            symbol: CenterTheme.symbol(for: .review),
-                            foreground: CenterTheme.reviewForeground,
-                            background: CenterTheme.reviewBackground
-                        )
-                        kpiPill(
-                            title: CenterSafety.protected.rawValue,
-                            safety: .protected,
-                            symbol: CenterTheme.symbol(for: .protected),
-                            foreground: CenterTheme.protectedForeground,
-                            background: CenterTheme.protectedBackground
-                        )
+        Group {
+            if model.preview == nil {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("清理中心")
+                            .font(.system(size: 22, weight: .semibold))
+                            .lineLimit(1)
+                        Text("一次掃描，統一檢視安全原因並確認清理")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
                     }
-                    .padding(.vertical, 2)
+                    Spacer(minLength: 0)
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        Text("清理中心")
+                            .font(.system(size: 22, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                        Spacer(minLength: 8)
+                        kpiPillsRow
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("清理中心")
+                            .font(.system(size: 20, weight: .semibold))
+                            .lineLimit(1)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            kpiPillsRow
+                        }
+                    }
                 }
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
+    }
+
+    private var kpiPillsRow: some View {
+        HStack(spacing: 8) {
+            kpiPill(
+                title: "全部",
+                safety: nil,
+                symbol: nil,
+                foreground: .primary,
+                background: Color.secondary.opacity(0.12)
+            )
+            kpiPill(
+                title: CenterSafety.safe.rawValue,
+                safety: .safe,
+                symbol: CenterTheme.symbol(for: .safe),
+                foreground: CenterTheme.safeForeground,
+                background: CenterTheme.safeBackground
+            )
+            kpiPill(
+                title: CenterSafety.review.rawValue,
+                safety: .review,
+                symbol: CenterTheme.symbol(for: .review),
+                foreground: CenterTheme.reviewForeground,
+                background: CenterTheme.reviewBackground
+            )
+            kpiPill(
+                title: CenterSafety.protected.rawValue,
+                safety: .protected,
+                symbol: CenterTheme.symbol(for: .protected),
+                foreground: CenterTheme.protectedForeground,
+                background: CenterTheme.protectedBackground
+            )
+        }
+        .padding(.vertical, 2)
     }
 
     private func kpiPill(
@@ -217,10 +235,10 @@ struct CenterView: View {
                         .frame(width: 64, height: 64)
                         .padding(.top, 18)
 
-                    Text("讓 Mac 回到清爽節奏")
+                    Text("找出可回收的空間")
                         .font(.system(size: 22, weight: .semibold))
 
-                    Text("一次掃描應用程式規則、系統快取、開發建置與 AI 工具資料。\n掃描只會讀取資料，完成後由你確認並移至垃圾桶。")
+                    Text("掃描只會讀取資料。確認選取後，才會移到垃圾桶。")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -236,40 +254,21 @@ struct CenterView: View {
                             .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
                     }
 
-                    HStack(spacing: 10) {
-                        Button("開始掃描", systemImage: "magnifyingglass") {
-                            model.startScan()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(CenterTheme.brandPrimary)
-                        .controlSize(.large)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(model.busy)
-
-                        Button("設定掃描範圍", systemImage: "slider.horizontal.3") {
-                            model.showScopeSheet = true
-                        }
-                        .controlSize(.large)
-                        .disabled(model.busy)
-
-                        if model.lastOutcome != nil {
-                            Button("查看上次結果", systemImage: "doc.text.magnifyingglass") {
-                                model.showReport = true
-                            }
-                            .controlSize(.large)
-                        }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { emptyActionButtons }
+                        VStack(spacing: 8) { emptyActionButtons }
                     }
                     .padding(.top, 4)
                 }
 
                 LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                    columns: [GridItem(.adaptive(minimum: 220), spacing: 12)],
                     spacing: 12
                 ) {
                     domainCard(
                         symbol: "square.grid.2x2",
                         title: "應用程式規則",
-                        description: "瀏覽器、系統快取、舊日誌與 Lark 安全規則（絕不碰帳號與聊天庫）"
+                        description: "瀏覽器、系統快取、舊日誌與 Lark 白名單規則，不異動帳號與聊天資料庫"
                     )
                     domainCard(
                         symbol: "hammer",
@@ -279,12 +278,12 @@ struct CenterView: View {
                     domainCard(
                         symbol: "sparkles",
                         title: "AI 工具資料",
-                        description: "Codex、Claude、Cursor、Gemini、OpenCode 快取、版本、舊對話與工作副本"
+                        description: "Codex、Claude、Cursor、Gemini、ChatGPT 與 OpenCode 快取、版本、舊對話與工作副本"
                     )
                     domainCard(
                         symbol: "shield.lefthalf.filled",
                         title: "索引管理（只讀）",
-                        description: "CodeGraph 等開發索引永遠受保護，提供可延伸的只讀精簡重建引導"
+                        description: "CodeGraph 等開發索引受保護，僅提供只讀精簡重建核對引導"
                     )
                 }
                 .frame(maxWidth: 680)
@@ -295,6 +294,31 @@ struct CenterView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private var emptyActionButtons: some View {
+        Button("開始掃描", systemImage: "magnifyingglass") {
+            model.startScan()
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(CenterTheme.brandPrimary)
+        .controlSize(.large)
+        .keyboardShortcut(.defaultAction)
+        .disabled(model.busy)
+
+        Button("設定掃描範圍", systemImage: "slider.horizontal.3") {
+            model.showScopeSheet = true
+        }
+        .controlSize(.large)
+        .disabled(model.busy)
+
+        if model.lastOutcome != nil {
+            Button("查看上次結果", systemImage: "doc.text.magnifyingglass") {
+                model.showReport = true
+            }
+            .controlSize(.large)
+        }
     }
 
     private func domainCard(symbol: String, title: String, description: String) -> some View {
@@ -342,7 +366,7 @@ struct CenterView: View {
             Button("取消掃描") { model.cancelScan() }
                 .keyboardShortcut(.cancelAction)
             Spacer()
-            Text("掃描只會讀取資料，絕不修改、刪除或執行任何專案指令")
+            Text("掃描只會讀取資料，不會修改檔案或執行專案指令")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 18)
@@ -387,204 +411,32 @@ struct CenterView: View {
 
     private var filterControlBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                TextField("搜尋名稱、路徑或原因", text: $model.query)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 130, maxWidth: 220)
-                    .accessibilityLabel("搜尋名稱、路徑或原因")
-
-                Menu {
-                    Button("全部來源") { model.sourceFilter = nil }
-                    Divider()
-                    ForEach(CenterSource.allCases, id: \.self) { source in
-                        Button {
-                            model.sourceFilter = source
-                        } label: {
-                            if model.sourceFilter == source {
-                                Label(source.rawValue, systemImage: "checkmark")
-                            } else {
-                                Text(source.rawValue)
-                            }
-                        }
-                    }
-                } label: {
-                    Text("來源：\(model.sourceFilter?.rawValue ?? "全部")")
-                        .font(.caption)
-                        .lineLimit(1)
-                }
-                .fixedSize()
-
-                Menu {
-                    ForEach(CenterReasonFilter.allCases) { reason in
-                        Button {
-                            model.reasonFilter = reason
-                        } label: {
-                            if model.reasonFilter == reason {
-                                Label(reason.rawValue, systemImage: "checkmark")
-                            } else {
-                                Text(reason.rawValue)
-                            }
-                        }
-                    }
-                } label: {
-                    Text("原因：\(model.reasonFilter == .all ? "全部" : model.reasonFilter.rawValue)")
-                        .font(.caption)
-                        .lineLimit(1)
-                }
-                .fixedSize()
-
-                Menu {
-                    ForEach(CenterSortOption.allCases) { option in
-                        Button {
-                            model.sortOption = option
-                        } label: {
-                            if model.sortOption == option {
-                                Label(option.accessibilityDescription, systemImage: "checkmark")
-                            } else {
-                                Text(option.accessibilityDescription)
-                            }
-                        }
-                    }
-                } label: {
-                    Text(model.sortOption.rawValue)
-                        .font(.caption)
-                        .lineLimit(1)
-                }
-                .fixedSize()
-                .help("切換清單排序方式")
-
-                Menu {
-                    Section("AI 工具篩選") {
-                        Button {
-                            model.aiToolFilter = nil
-                        } label: {
-                            if model.aiToolFilter == nil {
-                                Label("全部 AI 工具", systemImage: "checkmark")
-                            } else {
-                                Text("全部 AI 工具")
-                            }
-                        }
-                        ForEach(model.availableAITools, id: \.id) { tool in
-                            Button {
-                                model.sourceFilter = .ai
-                                model.aiToolFilter = tool.id
-                            } label: {
-                                if model.aiToolFilter == tool.id {
-                                    Label(tool.name, systemImage: "checkmark")
-                                } else {
-                                    Text(tool.name)
-                                }
-                            }
-                        }
-                    }
-
-                    Section("AI 資料類型") {
-                        ForEach(CenterAIKindFilter.allCases) { kind in
-                            Button {
-                                if kind != .all {
-                                    model.sourceFilter = .ai
-                                }
-                                model.aiKindFilter = kind
-                            } label: {
-                                if model.aiKindFilter == kind {
-                                    Label(kind.rawValue, systemImage: "checkmark")
-                                } else {
-                                    Text(kind.rawValue)
-                                }
-                            }
-                        }
-                    }
-
-                    Section("舊對話與歷史年齡篩選") {
-                        ForEach([(0, "全部日期"), (15, "15 天以前"), (30, "30 天以前"), (60, "60 天以前")], id: \.0) { days, label in
-                            Button {
-                                model.sourceFilter = .ai
-                                model.aiKindFilter = .history
-                                model.historyAgeDays = days
-                            } label: {
-                                if model.historyAgeDays == days && model.aiKindFilter == .history {
-                                    Label(label, systemImage: "checkmark")
-                                } else {
-                                    Text(label)
-                                }
-                            }
-                        }
-                    }
-
-                    Section("檢視模式") {
-                        Toggle("AI 列表依工具與類型分組", isOn: $model.groupAIByTool)
-                    }
-                } label: {
-                    Label("AI 進階設定", systemImage: "sparkles")
-                        .font(.caption)
-                        .lineLimit(1)
-                }
-                .fixedSize()
-
-                Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                wideFilterRow
+                compactFilterRow
             }
 
-            HStack(spacing: 12) {
-                Toggle("允許 AI 舊對話 30天+", isOn: Binding(
-                    get: { model.scope.includeAIHistory },
-                    set: { model.setIncludeAIHistory($0) }
-                ))
-                .toggleStyle(.checkbox)
-                .font(.caption)
-                .disabled(model.busy)
-
-                Toggle("手動覆核工作副本", isOn: Binding(
-                    get: { model.scope.manualWorktreeReview },
-                    set: { model.setManualWorktreeReview($0) }
-                ))
-                .toggleStyle(.checkbox)
-                .font(.caption)
-                .disabled(model.busy)
-
-                Spacer(minLength: 4)
-
-                Button("選取可回收建議項（\(model.visibleRecommendedItems.count)）", systemImage: "checklist") {
-                    model.selectVisibleRecommended()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    aiAuthToggles
+                    Spacer(minLength: 8)
+                    selectionActionButtons
                 }
-                .controlSize(.small)
-                .fixedSize()
-                .keyboardShortcut("a", modifiers: [.command, .shift])
-                .disabled(!model.canBatchSelectRecommended)
-                .help("僅批次勾選目前可見的低風險「可回收」項目；需覆核與受保護項目絕不批次選取（⌘⇧A）")
 
-                Button("取消全選") {
-                    model.clearSelection()
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 12) {
+                        aiAuthToggles
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: 8) {
+                        selectionActionButtons
+                        Spacer(minLength: 0)
+                    }
                 }
-                .controlSize(.small)
-                .fixedSize()
-                .disabled(model.selectedIDs.isEmpty || model.busy)
             }
 
-            if model.isAIFilterContext && (model.aiToolFilter != nil || model.aiKindFilter != .all || model.isHistoryAgeFilterActive) {
-                HStack(spacing: 8) {
-                    Label(aiActiveFilterSummary, systemImage: "line.3.horizontal.decrease.circle")
-                        .font(.caption)
-                        .foregroundStyle(CenterTheme.brandPrimary)
-                    Spacer(minLength: 4)
-                    if model.aiKindFilter == .history {
-                        Picker("日期", selection: $model.historyAgeDays) {
-                            Text("全部日期").tag(0)
-                            Text("15 天+").tag(15)
-                            Text("30 天+").tag(30)
-                            Text("60 天+").tag(60)
-                        }
-                        .pickerStyle(.segmented)
-                        .controlSize(.small)
-                        .frame(maxWidth: 260)
-                    }
-                    Button("清除 AI 篩選") {
-                        model.aiToolFilter = nil
-                        model.aiKindFilter = .all
-                        model.historyAgeDays = 0
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption)
-                }
+            if model.activeFilterCount > 0 {
+                activeFiltersStrip
             }
 
             if !model.runningAIToolNames.isEmpty && model.isAIFilterContext {
@@ -603,13 +455,16 @@ struct CenterView: View {
                     Text("另有 \(model.hiddenSelectionCount) 項已選取位於篩選外，移至垃圾桶時仍會包含")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(CenterTheme.reviewForeground)
+                        .lineLimit(2)
                     Spacer(minLength: 4)
                     Button("重設篩選") { model.resetFilters() }
                         .buttonStyle(.borderless)
                         .font(.caption)
+                        .fixedSize()
                     Button("取消全選") { model.clearSelection() }
                         .buttonStyle(.borderless)
                         .font(.caption)
+                        .fixedSize()
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -620,19 +475,315 @@ struct CenterView: View {
         .padding(.vertical, 10)
     }
 
-    private var aiActiveFilterSummary: String {
-        var parts: [String] = []
-        if let toolID = model.aiToolFilter {
-            let name = model.availableAITools.first { $0.id == toolID }?.name ?? toolID
-            parts.append("工具：\(name)")
+    private var wideFilterRow: some View {
+        HStack(spacing: 8) {
+            searchField.frame(minWidth: 150, maxWidth: 220)
+            sourceMenu
+            reasonMenu
+            sortMenu
+            aiOptionsMenu
+            Spacer(minLength: 0)
         }
-        if model.aiKindFilter != .all {
-            parts.append("類型：\(model.aiKindFilter.rawValue)")
+    }
+
+    private var compactFilterRow: some View {
+        HStack(spacing: 8) {
+            searchField.frame(minWidth: 110, maxWidth: .infinity)
+            combinedFilterMenu
+            sortMenu
         }
-        if model.isHistoryAgeFilterActive {
-            parts.append("\(model.historyAgeDays) 天以前（以掃描時間計）")
+    }
+
+    private var searchField: some View {
+        TextField("搜尋名稱、路徑或原因", text: $model.query)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityLabel("搜尋名稱、路徑或原因")
+    }
+
+    private var sourceMenu: some View {
+        Menu {
+            sourceMenuContent
+        } label: {
+            Text(model.sourceFilter.map { "來源：\($0.rawValue)" } ?? "來源")
+                .font(.caption)
+                .lineLimit(1)
         }
-        return parts.joined(separator: " · ")
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private var reasonMenu: some View {
+        Menu {
+            reasonMenuContent
+        } label: {
+            Text(model.reasonFilter == .all ? "原因" : "原因：\(model.reasonFilter.rawValue)")
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            ForEach(CenterSortOption.allCases) { option in
+                Button {
+                    model.sortOption = option
+                } label: {
+                    if model.sortOption == option {
+                        Label(option.accessibilityDescription, systemImage: "checkmark")
+                    } else {
+                        Text(option.accessibilityDescription)
+                    }
+                }
+            }
+        } label: {
+            Text(model.sortOption.rawValue)
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .controlSize(.small)
+        .fixedSize()
+        .help("切換清單排序方式")
+    }
+
+    private var aiOptionsMenu: some View {
+        Menu {
+            aiOptionsMenuContent
+        } label: {
+            Label("AI 設定", systemImage: "sparkles")
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private var combinedFilterMenu: some View {
+        Menu {
+            Menu("來源") { sourceMenuContent }
+            Menu("原因") { reasonMenuContent }
+            Divider()
+            aiOptionsMenuContent
+            if model.hasActiveFilters {
+                Divider()
+                Button("重設所有篩選") { model.resetFilters() }
+            }
+        } label: {
+            Label(
+                model.activeFilterCount > 0 ? "篩選（\(model.activeFilterCount)）" : "篩選",
+                systemImage: "line.3.horizontal.decrease.circle"
+            )
+            .font(.caption)
+            .lineLimit(1)
+        }
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var sourceMenuContent: some View {
+        Button {
+            model.sourceFilter = nil
+        } label: {
+            if model.sourceFilter == nil {
+                Label("全部來源", systemImage: "checkmark")
+            } else {
+                Text("全部來源")
+            }
+        }
+        Divider()
+        ForEach(CenterSource.allCases, id: \.self) { source in
+            Button {
+                model.sourceFilter = source
+            } label: {
+                if model.sourceFilter == source {
+                    Label(source.rawValue, systemImage: "checkmark")
+                } else {
+                    Text(source.rawValue)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var reasonMenuContent: some View {
+        ForEach(CenterReasonFilter.allCases) { reason in
+            Button {
+                model.reasonFilter = reason
+            } label: {
+                if model.reasonFilter == reason {
+                    Label(reason.rawValue, systemImage: "checkmark")
+                } else {
+                    Text(reason.rawValue)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var aiOptionsMenuContent: some View {
+        Menu("AI 工具") {
+            Button {
+                model.aiToolFilter = nil
+            } label: {
+                if model.aiToolFilter == nil {
+                    Label("全部 AI 工具", systemImage: "checkmark")
+                } else {
+                    Text("全部 AI 工具")
+                }
+            }
+            ForEach(model.availableAITools, id: \.id) { tool in
+                Button {
+                    model.sourceFilter = .ai
+                    model.aiToolFilter = tool.id
+                } label: {
+                    if model.aiToolFilter == tool.id {
+                        Label(tool.name, systemImage: "checkmark")
+                    } else {
+                        Text(tool.name)
+                    }
+                }
+            }
+        }
+
+        Menu("AI 資料類型") {
+            ForEach(CenterAIKindFilter.allCases) { kind in
+                Button {
+                    if kind != .all {
+                        model.sourceFilter = .ai
+                    }
+                    model.aiKindFilter = kind
+                } label: {
+                    if model.aiKindFilter == kind {
+                        Label(kind.rawValue, systemImage: "checkmark")
+                    } else {
+                        Text(kind.rawValue)
+                    }
+                }
+            }
+        }
+
+        Menu("舊對話日期") {
+            ForEach([(0, "全部日期"), (15, "15 天以前"), (30, "30 天以前"), (60, "60 天以前")], id: \.0) { days, label in
+                Button {
+                    model.sourceFilter = .ai
+                    model.aiKindFilter = .history
+                    model.historyAgeDays = days
+                } label: {
+                    if model.historyAgeDays == days && model.aiKindFilter == .history {
+                        Label(label, systemImage: "checkmark")
+                    } else {
+                        Text(label)
+                    }
+                }
+            }
+        }
+
+        Toggle("AI 依工具分組", isOn: $model.groupAIByTool)
+    }
+
+    @ViewBuilder
+    private var aiAuthToggles: some View {
+        Toggle("允許 AI 舊對話 30天+", isOn: Binding(
+            get: { model.scope.includeAIHistory },
+            set: { model.setIncludeAIHistory($0) }
+        ))
+        .toggleStyle(.checkbox)
+        .font(.caption)
+        .fixedSize()
+        .disabled(model.busy)
+
+        Toggle("手動覆核工作副本", isOn: Binding(
+            get: { model.scope.manualWorktreeReview },
+            set: { model.setManualWorktreeReview($0) }
+        ))
+        .toggleStyle(.checkbox)
+        .font(.caption)
+        .fixedSize()
+        .disabled(model.busy)
+    }
+
+    @ViewBuilder
+    private var selectionActionButtons: some View {
+        Button("選取可回收建議項（\(model.visibleRecommendedItems.count)）", systemImage: "checklist") {
+            model.selectVisibleRecommended()
+        }
+        .controlSize(.small)
+        .fixedSize()
+        .keyboardShortcut("a", modifiers: [.command, .shift])
+        .disabled(!model.canBatchSelectRecommended)
+        .help("僅批次勾選目前可見的低風險「可回收」項目；需覆核與受保護項目不參與批次選取（⌘⇧A）")
+
+        Button("取消全選") {
+            model.clearSelection()
+        }
+        .controlSize(.small)
+        .fixedSize()
+        .disabled(model.selectedIDs.isEmpty || model.busy)
+    }
+
+    private var activeFiltersStrip: some View {
+        HStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if let source = model.sourceFilter {
+                        filterChip("來源：\(source.rawValue)") { model.sourceFilter = nil }
+                    }
+                    if model.reasonFilter != .all {
+                        filterChip("原因：\(model.reasonFilter.rawValue)") { model.reasonFilter = .all }
+                    }
+                    if model.isAIFilterContext, let toolID = model.aiToolFilter {
+                        let name = model.availableAITools.first { $0.id == toolID }?.name ?? toolID
+                        filterChip("工具：\(name)") { model.aiToolFilter = nil }
+                    }
+                    if model.isAIFilterContext, model.aiKindFilter != .all {
+                        filterChip("類型：\(model.aiKindFilter.rawValue)") {
+                            model.aiKindFilter = .all
+                            model.historyAgeDays = 0
+                        }
+                    }
+                    if model.isHistoryAgeFilterActive {
+                        filterChip("\(model.historyAgeDays) 天以前") { model.historyAgeDays = 0 }
+                    }
+                }
+            }
+
+            if model.isAIFilterContext && model.aiKindFilter == .history {
+                Menu("日期：\(model.historyAgeDays == 0 ? "全部" : "\(model.historyAgeDays)天+")") {
+                    ForEach([(0, "全部日期"), (15, "15 天以前"), (30, "30 天以前"), (60, "60 天以前")], id: \.0) { days, label in
+                        Button(label) { model.historyAgeDays = days }
+                    }
+                }
+                .controlSize(.mini)
+                .fixedSize()
+            }
+
+            Button("重設篩選") {
+                model.resetFilters()
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
+            .fixedSize()
+        }
+    }
+
+    private func filterChip(_ title: String, onClear: @escaping () -> Void) -> some View {
+        Button(action: onClear) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+                Image(systemName: "xmark.circle.fill")
+                    .font(.caption2)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .foregroundStyle(CenterTheme.brandPrimary)
+            .background(CenterTheme.brandSoftTint, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 
     // MARK: - Lists
@@ -824,63 +975,107 @@ struct CenterView: View {
     // MARK: - Footer Bar
 
     private var footerBar: some View {
-        HStack(spacing: 12) {
-            if model.isMoving {
-                ProgressView().controlSize(.small)
-                Text("正在逐項重新驗證並移至系統垃圾桶…")
-                    .font(.caption)
-                    .lineLimit(1)
-            } else {
-                Text(model.status)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-
-            if !model.warnings.isEmpty && !model.isMoving {
-                Button("略過 \(model.warnings.count) 項警告") {
-                    model.showWarnings = true
-                }
-                .controlSize(.small)
-                .fixedSize()
-            }
-
-            if model.lastOutcome != nil && !model.busy {
-                Button("查看上次結果") {
-                    model.showReport = true
-                }
-                .controlSize(.small)
-                .fixedSize()
-            }
-
-            Spacer(minLength: 8)
-
+        Group {
             if model.preview != nil {
-                Text(selectionSummaryText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        footerStatusGroup
+                        Spacer(minLength: 8)
+                        footerSelectionText
+                        footerPrimaryButton
+                    }
 
-                Button("預覽並移至垃圾桶…", systemImage: "trash") {
-                    model.openReview()
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            footerStatusGroup
+                            Spacer(minLength: 0)
+                        }
+                        HStack(spacing: 8) {
+                            footerSelectionText
+                            Spacer(minLength: 8)
+                            footerPrimaryButton
+                        }
+                    }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(model.requiresExtraConfirmation ? CenterTheme.reviewForeground : CenterTheme.brandPrimary)
-                .disabled(model.selectedItems.isEmpty || model.busy)
-                .fixedSize()
             } else {
-                Text("僅移至系統垃圾桶 · 可隨時還原")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        footerStatusGroup
+                        Spacer(minLength: 8)
+                        Text("移至垃圾桶後仍占用空間")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            footerStatusGroup
+                            Spacer(minLength: 0)
+                        }
+                        Text("移至垃圾桶後仍占用空間")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private var footerStatusGroup: some View {
+        if model.isMoving {
+            ProgressView().controlSize(.small)
+            Text("正在逐項重新驗證並移至系統垃圾桶…")
+                .font(.caption)
+                .lineLimit(1)
+        } else {
+            Text(model.status)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+
+        if !model.warnings.isEmpty && !model.isMoving {
+            Button("略過 \(model.warnings.count) 項") {
+                model.showWarnings = true
+            }
+            .controlSize(.small)
+            .fixedSize()
+        }
+
+        if model.lastOutcome != nil && !model.busy {
+            Button("上次結果") {
+                model.showReport = true
+            }
+            .controlSize(.small)
+            .fixedSize()
+        }
+    }
+
+    private var footerSelectionText: some View {
+        Text(selectionSummaryText)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .truncationMode(.middle)
+    }
+
+    private var footerPrimaryButton: some View {
+        Button("預覽並移至垃圾桶…", systemImage: "trash") {
+            model.openReview()
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(model.requiresExtraConfirmation ? CenterTheme.reviewForeground : CenterTheme.brandPrimary)
+        .disabled(model.selectedItems.isEmpty || model.busy)
+        .fixedSize()
+        .layoutPriority(2)
     }
 
     private var selectionSummaryText: String {
@@ -888,8 +1083,8 @@ struct CenterView: View {
         let reviewCount = model.selectedReviewItems.count
         let bytesText = formatBytes(model.selectedEstimatedBytes)
         if reviewCount > 0 {
-            return "已選 \(total) 項（含 \(reviewCount) 項需覆核）· 預估移入 \(bytesText)"
+            return "已選 \(total) 項（含 \(reviewCount) 覆核）· \(bytesText)"
         }
-        return "已選 \(total) 項 · 預估移入 \(bytesText)"
+        return "已選 \(total) 項 · \(bytesText)"
     }
 }

@@ -193,7 +193,7 @@ struct CenterInspectorView: View {
 
     private func recoveryGuidance(for item: CenterItem) -> String {
         if item.source == .index {
-            return "開發工具索引永遠不可選取與自動刪除。請透過只讀引導確認停止所有索引工作並保留舊索引後，再自行以受信任工具重建。"
+            return "開發工具索引不可選取，也不會自動刪除。請透過只讀引導確認停止所有索引工作並保留舊索引後，再自行以受信任工具重建。"
         }
         if item.isAIWorktree {
             return "工作副本含專案檔案，不能視為可重建快取。移至垃圾桶前會為手動覆核模式建立只新增的 Git 保留參照；還原時須保留原儲存庫，並將工作區與 Git 管理目錄一併放回原位。"
@@ -202,7 +202,7 @@ struct CenterInspectorView: View {
             return "舊對話與本機歷史無法重新產生，移除後會失去上下文或歷史快照；如需還原，須從垃圾桶放回原路徑。"
         }
         if item.isLark {
-            return "Lark 規則僅限已確認過時的更新包、舊日誌與可重建快取，絕不動用帳號與聊天資料庫；清理前請完全結束 Lark。"
+            return "Lark 規則僅限已確認過時的更新包、舊日誌與可重建快取，不異動帳號與聊天資料庫；清理前請完全結束 Lark。"
         }
         if item.isHighRiskRelease {
             return "發佈產物與封存可能含簽章版本或 dSYM，模擬器僅處理特定快取。移動前請確認已備份並關閉模擬器與建置工具。"
@@ -210,6 +210,6 @@ struct CenterInspectorView: View {
         if item.isNodeModules {
             return "移至垃圾桶後可重新安裝套件，清理前請確認專案已停止建置與編輯且無未記錄的手動修改。"
         }
-        return "僅移至系統垃圾桶，絕不永久刪除；清空垃圾桶後才會實際釋放磁碟空間。"
+        return "僅移至系統垃圾桶，不會永久刪除；清空垃圾桶後才會實際釋放磁碟空間。"
     }
 }
