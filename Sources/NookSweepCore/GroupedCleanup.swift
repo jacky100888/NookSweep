@@ -21,7 +21,11 @@ func measureGroup(_ url: URL, relatedURLs: [URL], protectGeneric: Bool = false,
     for target in urls {
         let base = count
         if let centerCategory, centerCategory != .aiWorktrees { try validateInventoryPath(target) }
-        let result = try measure(target, protectGeneric: protectGeneric || centerCategory == .aiCaches) { progress(base + $0) }
+        let worktree = centerCategory == .aiWorktrees
+        let result = try measure(target, protectGeneric: protectGeneric || centerCategory == .aiCaches || worktree,
+                                 worktree: worktree && target == url && relatedURLs.count == 1) {
+            progress(base + $0)
+        }
         measurements[target] = result
         if paths.isEmpty { primaryFingerprint = result.fingerprint }
         digest.update(data: Data("\(target.standardizedFileURL.path)\u{0}\(result.fingerprint)".utf8))

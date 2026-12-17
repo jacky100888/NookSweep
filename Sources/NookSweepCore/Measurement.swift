@@ -8,12 +8,16 @@ struct Measurement: Equatable {
     let fingerprint: String
 }
 
-func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void = { _ in }) throws -> Measurement {
+func measure(_ url: URL, protectGeneric: Bool = false, worktree: Bool = false,
+             progress: (Int) -> Void = { _ in }) throws -> Measurement {
     let manager = FileManager.default
     guard !containsIndex(url) else { throw CleanupError.refused("CodeGraph 索引受保護") }
     try applicationValidateAncestors(url)
     let parent = url.deletingLastPathComponent()
     let volume = try applicationStat(parent).st_dev
+    // GitInspection validates the linked worktree pointer and its backlink.
+    // Only the primary root may contain this exact regular file.
+    let pointer = worktree ? url.appendingPathComponent(".git").standardizedFileURL.path : nil
     var pending = [url]
     var bytes: Int64 = 0
     var fileCount = 0
@@ -32,8 +36,9 @@ func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void =
     while var current = pending.popLast() {
         try Task.checkCancellation()
         let name = current.lastPathComponent.lowercased()
+        let rootPointer = current.lastPathComponent == ".git" && pointer == current.standardizedFileURL.path
         if name == "lock" || name.hasSuffix(".lock") || name.hasSuffix(".lck") ||
-            (protectGeneric && sweepProtected(current)) {
+            ((protectGeneric || worktree) && !rootPointer && sweepProtected(current)) {
             throw CleanupError.refused("包含受保護資料，無法整包清理")
         }
         // URL 可能保留上次掃描的中繼資料，重新驗證前必須清除快取。
@@ -48,7 +53,8 @@ func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void =
         }
         modified = max(modified, date)
         let info = try applicationStat(current)
-        guard info.st_dev == volume, info.st_uid == getuid(), info.st_mode & 0o400 != 0,
+        guard !rootPointer || applicationFileType(info) == S_IFREG,
+              info.st_dev == volume, info.st_uid == getuid(), info.st_mode & 0o400 != 0,
               info.st_flags & UInt32(UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND) == 0,
               applicationFileType(info) == S_IFDIR || (applicationFileType(info) == S_IFREG && info.st_nlink == 1)
         else { throw CleanupError.refused("擁有者、權限或連結狀態不明") }

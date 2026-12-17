@@ -65,7 +65,8 @@ extension CleanupEngine {
                     let finalEntry = try catalogEntry(for: item.url, manualWorktreeReview: true)
                     guard finalEntry?.preservationReason == nil, finalEntry?.metadata == freshEntry?.metadata,
                           Set(finalEntry?.relatedURLs.map(\.path) ?? []) == Set(item.relatedURLs.map(\.path)),
-                          try measureGroup(item.url, relatedURLs: item.relatedURLs).total.fingerprint == item.fingerprint else {
+                          try measureGroup(item.url, relatedURLs: item.relatedURLs,
+                                           centerCategory: .aiWorktrees).total.fingerprint == item.fingerprint else {
                         throw CleanupError.refused("建立復原參照後工作副本已改變，已保留參照並停止搬移")
                     }
                 }
@@ -88,7 +89,7 @@ extension CleanupEngine {
                             }
                         } else {
                             if item.category != .aiWorktrees { try validateInventoryPath(target) }
-                            guard try measure(target) == current.measurements[target] else {
+                            guard try measure(target, protectGeneric: item.category == .aiWorktrees) == current.measurements[target] else {
                                 throw CleanupError.refused("關聯檔案在搬移期間已改變")
                             }
                         }

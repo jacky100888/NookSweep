@@ -9,7 +9,7 @@ struct GitInspection {
     init(repository: URL) throws {
         self.repository = repository.standardizedFileURL
         let marker = repository.appendingPathComponent(".git")
-        guard AICatalogFiles.isRegular(marker) else {
+        guard AICatalogFiles.isRegular(marker), try applicationStat(marker).st_nlink == 1 else {
             throw CleanupError.refused("主儲存庫或缺少 linked worktree 中繼資料，保留原狀")
         }
         let pointer = try Self.text(marker)
@@ -28,6 +28,7 @@ struct GitInspection {
             throw CleanupError.refused("Git 管理目錄與工作副本的對應不完整，保留原狀")
         }
         try verifyAdministration()
+        try verifyWorktreeContents(marker: marker)
         let filters = try run(["config", "--includes", "--null", "--name-only", "--get-regexp",
                                "^filter\\..*\\.(clean|smudge|process|required)$"])
         guard [0, 1].contains(filters.status), let filterNames = String(data: filters.data, encoding: .utf8) else {
@@ -133,6 +134,23 @@ struct GitInspection {
         return head
     }
 
+    // Even ignored content is part of the move. Inspect it before Git status
+    // can descend into an index, including the recheck before creating a ref.
+    private func verifyWorktreeContents(marker: URL) throws {
+        let pointer = marker.standardizedFileURL.path
+        var pending = [repository]
+        while let current = pending.popLast() {
+            try Task.checkCancellation()
+            let info = try applicationStat(current)
+            if current.lastPathComponent == ".git", applicationFileType(info) == S_IFREG,
+               info.st_nlink == 1, current.standardizedFileURL.path == pointer { continue }
+            guard !sweepProtected(current) else {
+                throw CleanupError.refused("工作副本包含受保護資料（\(current.lastPathComponent)），已保留")
+            }
+            if applicationFileType(info) == S_IFDIR { pending += try sweepChildren(current) }
+        }
+    }
+
     private func verifyAdministration() throws {
         var pending = [administrationDirectory]
         while let current = pending.popLast() {
@@ -144,6 +162,9 @@ struct GitInspection {
             if ["rebase-merge", "rebase-apply", "sequencer", "MERGE_HEAD", "CHERRY_PICK_HEAD",
                 "REVERT_HEAD", "BISECT_LOG", "BISECT_START"].contains(current.lastPathComponent) {
                 throw CleanupError.refused("Git 操作尚未完成，保留原狀")
+            }
+            guard !sweepProtected(current) else {
+                throw CleanupError.refused("Git 登記目錄包含受保護資料，已保留")
             }
             if AICatalogFiles.isDirectory(current) { pending += try AICatalogFiles.children(current) }
         }

@@ -25,18 +25,6 @@ enum AIWorktreeCatalog {
         if reason == nil && !AICatalogFiles.isDirectory(url) { reason = "工作副本不是目錄，保留原狀" }
         if reason == nil {
             do {
-                // Git status can descend into ignored and untracked directories.
-                // Reject an index before launching it, even for manual review.
-                var pending = [url]
-                while let directory = pending.popLast() {
-                    try Task.checkCancellation()
-                    for child in try sweepChildren(directory) {
-                        if child.lastPathComponent.lowercased() == ".codegraph" {
-                            throw CleanupError.refused("CodeGraph 索引受保護")
-                        }
-                        if applicationFileType(try applicationStat(child)) == S_IFDIR { pending.append(child) }
-                    }
-                }
                 let git = try GitInspection(repository: url)
                 review = try git.review()
                 reason = manualWorktreeReview ? nil : review?.conservativeReason
