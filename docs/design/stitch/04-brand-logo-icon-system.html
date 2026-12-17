@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NookSweep 2.0 — 品牌識別與 AppKit 圖示規範（清隅光弧 Nook Aperture）</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "sidebar-vibrancy": "#EEF1F4",
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2d3132",
+            "on-primary-fixed": "#001f23",
+            "outline-variant": "#bec8ca",
+            "background": "#f7fafa",
+            "tier-reclaimable-text": "#146C43",
+            "tertiary": "#723f13",
+            "surface-tint": "#006973",
+            "secondary-label": "#57606A",
+            "outline": "#6f797a",
+            "primary-container": "#0f6e78",
+            "tier-protected-text": "#4B5563",
+            "tertiary-fixed": "#ffdcc5",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#004f57",
+            "on-primary-container": "#a0edf9",
+            "on-secondary-fixed": "#291800",
+            "brand-tint": "#E7F3F4",
+            "secondary-fixed-dim": "#ffb94d",
+            "on-secondary-container": "#724a00",
+            "on-surface": "#181c1d",
+            "surface": "#f7fafa",
+            "surface-container-low": "#f1f4f4",
+            "tertiary-container": "#8f5629",
+            "tier-review-text": "#9A5B00",
+            "hairline-divider": "#DCE1E7",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e6e9e9",
+            "brand-hover": "#0B565E",
+            "inverse-on-surface": "#eef1f1",
+            "secondary": "#815500",
+            "alternating-row": "#F4F6F8",
+            "surface-container-highest": "#e0e3e3",
+            "on-error": "#ffffff",
+            "surface-variant": "#e0e3e3",
+            "on-tertiary-fixed": "#301400",
+            "elevated-card": "#F9FAFB",
+            "surface-dim": "#d7dadb",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#ffddb2",
+            "on-primary": "#ffffff",
+            "primary": "#00545c",
+            "on-error-container": "#93000a",
+            "tertiary-label": "#8C959F",
+            "on-background": "#181c1d",
+            "tier-reclaimable-fill": "#E6F5EC",
+            "inverse-primary": "#85d3de",
+            "primary-label": "#161A1F",
+            "tier-protected-fill": "#ECEFF3",
+            "window-canvas": "#F7F8FA",
+            "tertiary-fixed-dim": "#ffb783",
+            "surface-container": "#ebeeef",
+            "on-surface-variant": "#3f484a",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#f7fafa",
+            "on-secondary-fixed-variant": "#624000",
+            "primary-fixed": "#a1effa",
+            "content-surface": "#FFFFFF",
+            "on-tertiary-container": "#ffdac2",
+            "tier-review-fill": "#FEF3DC",
+            "secondary-container": "#ffb94d",
+            "primary-fixed-dim": "#85d3de",
+            "on-tertiary-fixed-variant": "#6c3a0e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "20px",
+            "space-sm": "8px",
+            "margin": "20px",
+            "gutter": "16px",
+            "space-md": "12px",
+            "space-lg": "16px",
+            "space-xs": "4px",
+            "space-2xl": "24px"
+          },
+          "fontFamily": {
+            "kpi-metric": ["Inter", "PingFang TC", "sans-serif"],
+            "empty-headline": ["Inter", "PingFang TC", "sans-serif"],
+            "page-title": ["Inter", "PingFang TC", "sans-serif"],
+            "section-title": ["Inter", "PingFang TC", "sans-serif"],
+            "body-title": ["Inter", "PingFang TC", "sans-serif"],
+            "control-label": ["Inter", "PingFang TC", "sans-serif"],
+            "mono-path": ["JetBrains Mono", "SF Mono", "monospace"],
+            "caption-label": ["Inter", "PingFang TC", "sans-serif"]
+          },
+          "fontSize": {
+            "kpi-metric": ["20px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "empty-headline": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "page-title": ["24px", { "lineHeight": "30px", "fontWeight": "600" }],
+            "section-title": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-title": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "control-label": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "mono-path": ["11px", { "lineHeight": "15px", "fontWeight": "400" }],
+            "caption-label": ["11.5px", { "lineHeight": "16px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tech-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(220, 225, 231, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(220, 225, 231, 0.45) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .blueprint-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(15, 110, 120, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 110, 120, 0.06) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+  </style>
+</head>
+<body class="bg-window-canvas text-primary-label antialiased selection:bg-brand-tint selection:text-primary">
+<div class="w-[1280px] min-h-[800px] mx-auto bg-window-canvas flex flex-col justify-between px-space-2xl py-space-xl">
+<!-- Clean Apple HIG Specification Header -->
+<header class="flex items-center justify-between pb-space-lg border-b border-hairline-divider">
+<div class="flex items-center gap-space-md">
+<div class="w-8 h-8 rounded-xl bg-primary-container flex items-center justify-center shadow-sm">
+<svg class="w-5 h-5" fill="none" viewbox="0 0 100 100">
+<path d="M24 72V28C24 25.8 25.8 24 28 24H60" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"></path>
+<path d="M74 74C60 66 49 52 46 34C57 43 69 55 74 74Z" fill="#FFFFFF"></path>
+<path d="M72 20L74.5 25.5L80 28L74.5 30.5L72 36L69.5 30.5L64 28L69.5 25.5L72 20Z" fill="#F6C86E"></path>
+</svg>
+</div>
+<div>
+<h1 class="font-page-title text-page-title text-primary-label tracking-tight">
+            NookSweep 2.0 — 品牌識別與 AppKit 圖示規範（清隅光弧 Nook Aperture）
+          </h1>
+<p class="font-caption-label text-caption-label text-secondary-label mt-0.5">
+            macOS 14+ (Sonoma / Sequoia) · Calm Nordic Precision Utility · 100% 幾何 NSBezierPath 向量建構
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="px-space-md py-space-xs rounded-lg bg-content-surface border border-hairline-divider font-mono-path text-mono-path text-secondary-label tabular-nums">
+          SPEC REV 2.0.4
+        </span>
+<span class="px-space-md py-space-xs rounded-lg bg-brand-tint border border-hairline-divider font-caption-label text-caption-label text-primary font-medium">
+          Apple HIG 1024×1024
+        </span>
+</div>
+</header>
+<!-- 2x2 Structured Specification Grid -->
+<main class="grid grid-cols-2 gap-space-xl my-space-lg flex-1">
+<!-- (1) Top-left: Hero Mark & Concept Panel -->
+<section class="bg-content-surface border border-hairline-divider rounded-xl p-space-xl flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-mono-path text-mono-path text-primary bg-brand-tint px-2 py-0.5 rounded">01</span>
+<h2 class="font-section-title text-section-title text-primary-label">主標誌與設計概念（Hero Mark &amp; Concept）</h2>
+</div>
+<span class="font-mono-path text-mono-path text-tertiary-label">NSBezierPath · 1024pt</span>
+</div>
+<div class="flex items-center gap-space-xl flex-1">
+<!-- Squircle Showcase on Subtle Technical Grid -->
+<div class="w-[220px] h-[220px] shrink-0 rounded-xl border border-hairline-divider tech-grid-bg bg-elevated-card flex items-center justify-center relative">
+<svg class="w-[176px] h-[176px] drop-shadow-md" viewbox="0 0 200 200">
+<defs>
+<lineargradient id="nordicTealGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#0D3844"></stop>
+<stop offset="52%" stop-color="#176E7B"></stop>
+<stop offset="100%" stop-color="#239EA2"></stop>
+</lineargradient>
+<lineargradient id="innerRim" x1="0%" x2="0%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"></stop>
+<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"></stop>
+</lineargradient>
+</defs>
+<!-- macOS Squircle Body -->
+<rect fill="url(#nordicTealGrad)" height="176" rx="39" width="176" x="12" y="12"></rect>
+<!-- Refined Inner Specular Rim -->
+<rect fill="none" height="174" rx="38" stroke="url(#innerRim)" stroke-width="1.5" width="174" x="13" y="13"></rect>
+<!-- Nook: Architectural Rounded L-Corner (Left / Top) -->
+<path d="M54 142V58C54 54.6863 56.6863 52 60 52H120" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path>
+<!-- Sweep: 45-degree Ascending Curved Crescent Blade -->
+<path d="M146 144C120 130 98 104 92 70C112 86 135 110 146 144Z" fill="#FFFFFF"></path>
+<!-- Heritage Gold 4-Point Spark Diamond -->
+<path d="M142 40L146.5 50.5L157 55L146.5 59.5L142 70L137.5 59.5L127 55L137.5 50.5L142 40Z" fill="#F6C86E"></path>
+</svg>
+<span class="absolute bottom-2 right-2.5 font-mono-path text-mono-path text-tertiary-label">macOS Squircle</span>
+</div>
+<!-- Concept Caption & Color Tokens -->
+<div class="flex flex-col justify-between h-full py-space-xs">
+<div>
+<h3 class="font-section-title text-section-title text-primary-label mb-space-sm">
+                NookSweep 2.0 原創品牌標誌：清隅光弧（Nook Aperture）
+              </h3>
+<p class="font-control-label text-control-label text-secondary-label leading-relaxed mb-space-md">
+                捨棄具象掃帚與雜亂隱喻，採用 100% 純幾何 <span class="font-mono-path text-mono-path text-primary">NSBezierPath</span> 建構。左側與頂部以建築感圓角 L 形構成「隅（Nook）」的空間邊界；右下向左上 45° 揚升的「光弧（Sweep）」切出負空間「N」字節奏，右上角點綴一枚內斂的暖金四角星芒（#F6C86E），象徵精準釋放磁碟餘裕。
+              </p>
+</div>
+<!-- Palette Swatches -->
+<div class="grid grid-cols-3 gap-space-sm pt-space-sm border-t border-hairline-divider">
+<div class="flex items-center gap-2">
+<span class="w-4 h-4 rounded bg-primary-container border border-hairline-divider shrink-0"></span>
+<div class="leading-tight">
+<div class="font-caption-label text-caption-label text-primary-label font-medium">深海北歐青</div>
+<div class="font-mono-path text-mono-path text-tertiary-label">#0D3844–239EA2</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 h-4 rounded bg-secondary-container border border-hairline-divider shrink-0"></span>
+<div class="leading-tight">
+<div class="font-caption-label text-caption-label text-primary-label font-medium">典藏暖金</div>
+<div class="font-mono-path text-mono-path text-tertiary-label">#F6C86E</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 h-4 rounded bg-content-surface border border-hairline-divider shrink-0"></span>
+<div class="leading-tight">
+<div class="font-caption-label text-caption-label text-primary-label font-medium">純淨負空間</div>
+<div class="font-mono-path text-mono-path text-tertiary-label">#FFFFFF</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- (2) Top-right: Geometric Construction & Proportion Grid Panel -->
+<section class="bg-content-surface border border-hairline-divider rounded-xl p-space-xl flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-mono-path text-mono-path text-primary bg-brand-tint px-2 py-0.5 rounded">02</span>
+<h2 class="font-section-title text-section-title text-primary-label">幾何建構與比例網格（Construction Grid）</h2>
+</div>
+<span class="font-mono-path text-mono-path text-tertiary-label tabular-nums">1024 × 1024 pt</span>
+</div>
+<div class="flex items-center gap-space-xl flex-1">
+<!-- Blueprint Diagram -->
+<div class="w-[220px] h-[220px] shrink-0 rounded-xl border border-hairline-divider blueprint-grid-bg bg-elevated-card flex items-center justify-center relative">
+<svg class="w-[196px] h-[196px]" viewbox="0 0 200 200">
+<!-- Outer 1024x1024 Frame -->
+<rect fill="none" height="180" stroke="#8C959F" stroke-dasharray="3 2" stroke-width="0.75" width="180" x="10" y="10"></rect>
+<!-- 100pt Safe Margin Squircle (824x824, r=185) -->
+<rect fill="#E7F3F4" fill-opacity="0.45" height="146" rx="32" stroke="#0F6E78" stroke-width="1.25" width="146" x="27" y="27"></rect>
+<!-- Center & 45-degree Tangent Lines -->
+<line stroke="#8C959F" stroke-dasharray="2 2" stroke-width="0.6" x1="10" x2="190" y1="100" y2="100"></line>
+<line stroke="#8C959F" stroke-dasharray="2 2" stroke-width="0.6" x1="100" x2="100" y1="10" y2="190"></line>
+<line stroke="#0F6E78" stroke-dasharray="4 2" stroke-width="0.8" x1="35" x2="165" y1="165" y2="35"></line>
+<!-- Nook Geometry Outline -->
+<path d="M58 138V62C58 59.8 59.8 58 62 58H116" fill="none" stroke="#0F6E78" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.35" stroke-width="13"></path>
+<path d="M58 138V62C58 59.8 59.8 58 62 58H116" fill="none" stroke="#0F6E78" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2"></path>
+<!-- Sweep Arc Outline -->
+<path d="M140 138C118 126 98 103 93 74C110 88 130 109 140 138Z" fill="#0F6E78" fill-opacity="0.22" stroke="#0F6E78" stroke-width="1.2"></path>
+<!-- Spark Gold Callout -->
+<circle cx="136" cy="58" fill="none" r="8" stroke="#C88A1E" stroke-dasharray="2 1.5" stroke-width="0.9"></circle>
+<path d="M136 52L138 56L142 58L138 60L136 64L134 60L130 58L134 56L136 52Z" fill="#C88A1E"></path>
+<!-- Dimension Callouts -->
+<text fill="#57606A" font-family="JetBrains Mono, monospace" font-size="7" x="14" y="22">100pt</text>
+<text fill="#0F6E78" font-family="JetBrains Mono, monospace" font-size="7" x="134" y="182">R=185</text>
+<text fill="#9A5B00" font-family="JetBrains Mono, monospace" font-size="7" x="144" y="46">45°</text>
+</svg>
+</div>
+<!-- Technical Specs Table -->
+<div class="flex flex-col justify-between flex-1 h-full py-space-xs">
+<div class="space-y-space-sm">
+<div class="flex items-center justify-between py-1.5 border-b border-hairline-divider">
+<span class="font-control-label text-control-label text-secondary-label">畫布與安全邊距</span>
+<span class="font-mono-path text-mono-path text-primary-label tabular-nums">1024 pt · 100 pt Margin</span>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-hairline-divider">
+<span class="font-control-label text-control-label text-secondary-label">主體尺寸與圓角</span>
+<span class="font-mono-path text-mono-path text-primary-label tabular-nums">824 × 824 pt · R = 185</span>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-hairline-divider">
+<span class="font-control-label text-control-label text-secondary-label">光弧切線與負空間</span>
+<span class="font-mono-path text-mono-path text-primary-label tabular-nums">45° 軸線 · 36 pt 間隙</span>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-hairline-divider">
+<span class="font-control-label text-control-label text-secondary-label">16px 極小尺寸簡化</span>
+<span class="font-mono-path text-mono-path text-primary tabular-nums">移除星芒 · 48 pt 寬間隙</span>
+</div>
+</div>
+<div class="mt-space-sm p-space-sm rounded-lg bg-brand-tint border border-hairline-divider flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-primary font-medium">
+                16px 像素對齊策略：省略暖金星芒以維持銳利度
+              </span>
+<span class="font-mono-path text-mono-path text-primary tabular-nums">16×16 px</span>
+</div>
+</div>
+</div>
+</section>
+<!-- (3) Bottom-left: Multi-Size Scale & macOS Dock Preview Panel -->
+<section class="bg-content-surface border border-hairline-divider rounded-xl p-space-xl flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-mono-path text-mono-path text-primary bg-brand-tint px-2 py-0.5 rounded">03</span>
+<h2 class="font-section-title text-section-title text-primary-label">多尺寸縮放與 macOS Dock 預覽（Scale &amp; Dock）</h2>
+</div>
+<span class="font-mono-path text-mono-path text-tertiary-label tabular-nums">512px → 16px</span>
+</div>
+<!-- Size Progression Strip -->
+<div class="bg-elevated-card border border-hairline-divider rounded-xl px-space-lg py-space-md flex items-end justify-between mb-space-md">
+<!-- 512px -->
+<div class="flex flex-col items-center gap-1.5">
+<svg class="w-16 h-16 drop-shadow-sm" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<path d="M71 20L73.2 25.2L78.5 27.5L73.2 29.8L71 35L68.8 29.8L63.5 27.5L68.8 25.2L71 20Z" fill="#F6C86E"></path>
+</svg>
+<span class="font-mono-path text-mono-path text-secondary-label tabular-nums">512px</span>
+</div>
+<!-- 128px -->
+<div class="flex flex-col items-center gap-1.5">
+<svg class="w-12 h-12 drop-shadow-sm" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<path d="M71 20L73.2 25.2L78.5 27.5L73.2 29.8L71 35L68.8 29.8L63.5 27.5L68.8 25.2L71 20Z" fill="#F6C86E"></path>
+</svg>
+<span class="font-mono-path text-mono-path text-secondary-label tabular-nums">128px</span>
+</div>
+<!-- 64px -->
+<div class="flex flex-col items-center gap-1.5">
+<svg class="w-9 h-9 drop-shadow-sm" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<path d="M71 20L73.2 25.2L78.5 27.5L73.2 29.8L71 35L68.8 29.8L63.5 27.5L68.8 25.2L71 20Z" fill="#F6C86E"></path>
+</svg>
+<span class="font-mono-path text-mono-path text-secondary-label tabular-nums">64px</span>
+</div>
+<!-- 32px -->
+<div class="flex flex-col items-center gap-1.5">
+<svg class="w-7 h-7" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<circle cx="71" cy="27" fill="#F6C86E" r="4.5"></circle>
+</svg>
+<span class="font-mono-path text-mono-path text-secondary-label tabular-nums">32px</span>
+</div>
+<!-- 16px Simplified -->
+<div class="flex flex-col items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-tint border border-hairline-divider">
+<svg class="w-4 h-4" viewbox="0 0 100 100">
+<rect fill="#0F6E78" height="92" rx="22" width="92" x="4" y="4"></rect>
+<path d="M25 74V26C25 24.5 26.5 23 28 23H58" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"></path>
+<path d="M76 75C61 67 51 54 48 37C59 45 70 57 76 75Z" fill="#FFFFFF"></path>
+</svg>
+<span class="font-mono-path text-mono-path text-primary font-medium tabular-nums">16px 簡化</span>
+</div>
+</div>
+<!-- Light & Dark Wallpaper macOS Dock Previews -->
+<div class="grid grid-cols-2 gap-space-md">
+<!-- Light Wallpaper Dock -->
+<div class="rounded-xl p-space-md bg-sidebar-vibrancy border border-hairline-divider flex flex-col items-center gap-2">
+<div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-content-surface/80 backdrop-blur border border-hairline-divider shadow-sm">
+<div class="w-7 h-7 rounded-lg bg-surface-container-high border border-hairline-divider"></div>
+<svg class="w-7 h-7 drop-shadow-sm" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<path d="M71 20L73.2 25.2L78.5 27.5L73.2 29.8L71 35L68.8 29.8L63.5 27.5L68.8 25.2L71 20Z" fill="#F6C86E"></path>
+</svg>
+<div class="w-7 h-7 rounded-lg bg-surface-container-high border border-hairline-divider"></div>
+</div>
+<span class="font-caption-label text-caption-label text-secondary-label">淺色桌面 Dock 實機調和</span>
+</div>
+<!-- Dark Wallpaper Dock -->
+<div class="rounded-xl p-space-md bg-inverse-surface border border-outline-variant flex flex-col items-center gap-2">
+<div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-primary-label/70 backdrop-blur border border-outline/40 shadow-sm">
+<div class="w-7 h-7 rounded-lg bg-on-surface-variant border border-outline/40"></div>
+<svg class="w-7 h-7 drop-shadow-sm" viewbox="0 0 100 100">
+<rect fill="url(#nordicTealGrad)" height="88" rx="20" width="88" x="6" y="6"></rect>
+<path d="M27 71V29C27 27.3 28.3 26 30 26H60" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5"></path>
+<path d="M73 72C60 65 49 52 46 35C56 43 67.5 55 73 72Z" fill="#FFFFFF"></path>
+<path d="M71 20L73.2 25.2L78.5 27.5L73.2 29.8L71 35L68.8 29.8L63.5 27.5L68.8 25.2L71 20Z" fill="#F6C86E"></path>
+</svg>
+<div class="w-7 h-7 rounded-lg bg-on-surface-variant border border-outline/40"></div>
+</div>
+<span class="font-caption-label text-caption-label text-inverse-on-surface">深色桌面 Dock 實機調和</span>
+</div>
+</div>
+</section>
+<!-- (4) Bottom-right: Menu Bar 18pt Template Icon Adaptation Panel -->
+<section class="bg-content-surface border border-hairline-divider rounded-xl p-space-xl flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-mono-path text-mono-path text-primary bg-brand-tint px-2 py-0.5 rounded">04</span>
+<h2 class="font-section-title text-section-title text-primary-label">18 pt 原生 Template Image（自動適配深淺選單列）</h2>
+</div>
+<span class="font-mono-path text-mono-path text-tertiary-label">NSImage.isTemplate = true</span>
+</div>
+<div class="flex flex-col gap-space-lg flex-1 justify-center">
+<!-- Light macOS Menu Bar Strip -->
+<div class="rounded-xl border border-hairline-divider overflow-hidden">
+<div class="bg-sidebar-vibrancy px-space-lg py-2.5 flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<span class="font-body-title text-body-title text-primary-label font-semibold">Finder</span>
+<span class="font-control-label text-control-label text-secondary-label">檔案</span>
+<span class="font-control-label text-control-label text-secondary-label">編輯</span>
+<span class="font-control-label text-control-label text-secondary-label">顯示方式</span>
+</div>
+<div class="flex items-center gap-3.5 text-primary-label">
+<!-- 18x18pt NookSweep Dark Monochrome Template Silhouette -->
+<div class="px-1.5 py-0.5 rounded bg-brand-tint border border-primary/20 flex items-center" title="NookSweep 18pt Template">
+<svg class="w-[18px] h-[18px]" fill="none" viewbox="0 0 18 18">
+<path d="M4.2 13.8V4.6C4.2 4.1 4.6 3.7 5.1 3.7H10.8" stroke="#161A1F" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+<path d="M13.8 14C11.2 12.6 9.1 10.1 8.5 6.8C10.5 8.4 12.7 10.7 13.8 14Z" fill="#161A1F"></path>
+</svg>
+</div>
+<span class="material-symbols-outlined text-[16px]" data-icon="wifi">wifi</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="battery_full">battery_full</span>
+<span class="font-control-label text-control-label tabular-nums font-medium">週二 10:42</span>
+</div>
+</div>
+<div class="bg-elevated-card px-space-lg py-1.5 border-t border-hairline-divider flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-secondary-label">淺色選單列（Light Menu Bar）· 自動反轉為深色單色輪廓</span>
+<span class="font-mono-path text-mono-path text-tertiary-label">18 × 18 pt</span>
+</div>
+</div>
+<!-- Dark macOS Menu Bar Strip -->
+<div class="rounded-xl border border-hairline-divider overflow-hidden">
+<div class="bg-inverse-surface px-space-lg py-2.5 flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<span class="font-body-title text-body-title text-inverse-on-surface font-semibold">Finder</span>
+<span class="font-control-label text-control-label text-outline-variant">檔案</span>
+<span class="font-control-label text-control-label text-outline-variant">編輯</span>
+<span class="font-control-label text-control-label text-outline-variant">顯示方式</span>
+</div>
+<div class="flex items-center gap-3.5 text-inverse-on-surface">
+<!-- 18x18pt NookSweep White Monochrome Template Silhouette -->
+<div class="px-1.5 py-0.5 rounded bg-on-surface-variant/60 border border-outline/40 flex items-center" title="NookSweep 18pt Template">
+<svg class="w-[18px] h-[18px]" fill="none" viewbox="0 0 18 18">
+<path d="M4.2 13.8V4.6C4.2 4.1 4.6 3.7 5.1 3.7H10.8" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+<path d="M13.8 14C11.2 12.6 9.1 10.1 8.5 6.8C10.5 8.4 12.7 10.7 13.8 14Z" fill="#FFFFFF"></path>
+</svg>
+</div>
+<span class="material-symbols-outlined text-[16px]" data-icon="wifi">wifi</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="battery_full">battery_full</span>
+<span class="font-control-label text-control-label tabular-nums font-medium">週二 10:42</span>
+</div>
+</div>
+<div class="bg-elevated-card px-space-lg py-1.5 border-t border-hairline-divider flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-secondary-label">深色選單列（Dark Menu Bar）· 自動反轉為純白單色輪廓</span>
+<span class="font-mono-path text-mono-path text-tertiary-label">18 × 18 pt</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Persistent Architectural Footer -->
+<footer class="pt-space-md border-t border-hairline-divider flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-secondary-label">
+        NookSweep 2.0 品牌識別規範 · 唯讀安全防護設計語言 · 遵循 Apple Human Interface Guidelines (macOS 14+)
+      </span>
+<span class="font-mono-path text-mono-path text-tertiary-label tabular-nums">
+        1280 × 800 DESKTOP SPEC BOARD
+      </span>
+</footer>
+</div>
+</body></html>

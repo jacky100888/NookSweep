@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NookSweep 2.0 — 清理中心</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tier-protected-fill": "#ECEFF3",
+            "inverse-surface": "#2d3132",
+            "on-background": "#181c1d",
+            "on-secondary-container": "#724a00",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f1f4f4",
+            "alternating-row": "#F4F6F8",
+            "secondary-container": "#ffb94d",
+            "on-tertiary": "#ffffff",
+            "tier-reclaimable-text": "#146C43",
+            "on-surface": "#181c1d",
+            "brand-tint": "#E7F3F4",
+            "on-primary-fixed": "#001f23",
+            "surface-bright": "#f7fafa",
+            "inverse-on-surface": "#eef1f1",
+            "on-tertiary-fixed": "#301400",
+            "tier-review-fill": "#FEF3DC",
+            "primary-container": "#0f6e78",
+            "on-tertiary-fixed-variant": "#6c3a0e",
+            "tier-reclaimable-fill": "#E6F5EC",
+            "tertiary-label": "#8C959F",
+            "surface-variant": "#e0e3e3",
+            "on-surface-variant": "#3f484a",
+            "primary-fixed": "#a1effa",
+            "secondary-label": "#57606A",
+            "surface": "#f7fafa",
+            "elevated-card": "#F9FAFB",
+            "tertiary-fixed": "#ffdcc5",
+            "window-canvas": "#F7F8FA",
+            "on-primary": "#ffffff",
+            "tertiary": "#723f13",
+            "secondary": "#815500",
+            "on-tertiary-container": "#ffdac2",
+            "tertiary-fixed-dim": "#ffb783",
+            "tier-review-text": "#9A5B00",
+            "surface-container": "#ebeeef",
+            "surface-dim": "#d7dadb",
+            "on-primary-container": "#a0edf9",
+            "outline-variant": "#bec8ca",
+            "primary": "#00545c",
+            "tier-protected-text": "#4B5563",
+            "sidebar-vibrancy": "#EEF1F4",
+            "on-primary-fixed-variant": "#004f57",
+            "hairline-divider": "#DCE1E7",
+            "content-surface": "#FFFFFF",
+            "surface-container-highest": "#e0e3e3",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#ffb94d",
+            "on-secondary-fixed": "#291800",
+            "surface-container-high": "#e6e9e9",
+            "brand-hover": "#0B565E",
+            "primary-fixed-dim": "#85d3de",
+            "secondary-fixed": "#ffddb2",
+            "surface-tint": "#006973",
+            "inverse-primary": "#85d3de",
+            "background": "#f7fafa",
+            "tertiary-container": "#8f5629",
+            "on-secondary-fixed-variant": "#624000",
+            "primary-label": "#161A1F",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "outline": "#6f797a",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "margin": "20px",
+            "gutter": "16px",
+            "space-lg": "16px",
+            "space-2xl": "24px",
+            "space-xl": "20px",
+            "space-xs": "4px",
+            "space-sm": "8px"
+          },
+          "fontFamily": {
+            "control-label": ["Inter"],
+            "section-title": ["Inter"],
+            "caption-label": ["Inter"],
+            "page-title": ["Inter"],
+            "empty-headline": ["Inter"],
+            "body-title": ["Inter"],
+            "kpi-metric": ["Inter"],
+            "mono-path": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "control-label": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "section-title": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "caption-label": ["11.5px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "page-title": ["24px", { "lineHeight": "30px", "fontWeight": "600" }],
+            "empty-headline": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-title": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "kpi-metric": ["20px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "mono-path": ["11px", { "lineHeight": "15px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars for macOS feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(140, 149, 159, 0.35);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(140, 149, 159, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high min-h-screen flex items-center justify-center p-space-lg font-body-title text-primary-label antialiased">
+<!-- macOS Application Window Frame (1080x680 proportion) -->
+<div class="w-full max-w-[1160px] min-w-[1080px] h-[680px] bg-window-canvas rounded-full shadow-2xl border border-hairline-divider flex overflow-hidden select-none">
+<!-- 1. Left Sidebar (SideNavBar, compact ~196px) -->
+<aside class="flex flex-col justify-between h-full w-[196px] shrink-0 bg-sidebar-vibrancy border-r border-hairline-divider px-space-md py-space-lg">
+<div>
+<!-- macOS Traffic Lights -->
+<div class="flex items-center gap-space-sm px-space-xs mb-space-lg">
+<span class="w-3 h-3 rounded-full bg-error/80 border border-error/20 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-secondary-container border border-secondary/20 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-tier-reclaimable-text/75 border border-tier-reclaimable-text/20 inline-block"></span>
+</div>
+<!-- Brand Header -->
+<div class="flex items-center gap-2.5 px-space-xs mb-space-xl">
+<!-- NookSweep 2.0 geometric corner-and-sweep-arc squircle icon -->
+<div class="w-8 h-8 rounded-xl bg-primary-container flex items-center justify-center shrink-0 shadow-sm relative overflow-hidden">
+<svg aria-label="NookSweep 2.0 geometric squircle app icon" fill="none" height="20" viewbox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
+<path d="M5 17V7C5 5.89543 5.89543 5 7 5H17" stroke="#FFFFFF" stroke-linecap="round" stroke-width="2.2"></path>
+<path d="M9 19C14.5228 19 19 14.5228 19 9" stroke="#A0EDF9" stroke-linecap="round" stroke-width="2.2"></path>
+<circle cx="17.5" cy="6.5" fill="#FFB94D" r="2"></circle>
+</svg>
+</div>
+<div class="min-w-0">
+<div class="font-section-title text-section-title text-primary-label truncate">NookSweep</div>
+<div class="font-caption-label text-caption-label text-secondary-label truncate">先看清楚，再騰出空間</div>
+</div>
+</div>
+<!-- 3-Item Navigation -->
+<nav aria-label="主導覽" class="space-y-space-xs">
+<a class="flex items-center gap-2.5 px-2.5 py-space-sm rounded-lg bg-brand-tint text-primary font-body-title text-body-title transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="cleaning_services" style="font-variation-settings: 'FILL' 1;">cleaning_services</span>
+<span class="whitespace-nowrap">清理中心</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-space-sm rounded-lg text-secondary-label font-body-title text-body-title hover:bg-brand-tint hover:text-primary transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="monitoring">monitoring</span>
+<span class="whitespace-nowrap">即時狀態</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-space-sm rounded-lg text-secondary-label font-body-title text-body-title hover:bg-brand-tint hover:text-primary transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete_sweep">delete_sweep</span>
+<span class="whitespace-nowrap">軟體移除</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Disk Gauge & Safety Pledge -->
+<div class="space-y-space-md pt-space-md border-t border-hairline-divider">
+<div class="bg-content-surface/70 rounded-xl p-2.5 border border-hairline-divider">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-caption-label text-caption-label text-primary-label font-medium">這部 Mac</span>
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums">512 GB</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden mb-space-xs">
+<div class="h-full bg-primary-container rounded-full" style="width: 64%;"></div>
+</div>
+<div class="font-caption-label text-caption-label text-secondary-label tabular-nums">184.6 GB 可用</div>
+</div>
+<div class="px-space-xs space-y-space-xs">
+<div class="flex items-center gap-space-sm text-tier-reclaimable-text font-caption-label text-caption-label whitespace-nowrap">
+<span class="material-symbols-outlined text-[15px]" data-icon="verified_user">verified_user</span>
+<span>僅移至系統垃圾桶</span>
+</div>
+<a class="flex items-center gap-space-sm text-secondary-label hover:text-primary font-caption-label text-caption-label transition-colors duration-150 whitespace-nowrap" href="#">
+<span class="material-symbols-outlined text-[15px]" data-icon="help">help</span>
+<span>使用說明</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Right Area: Toolbar + Split Content (Main Workspace & Trailing Inspector) -->
+<div class="flex-1 flex flex-col min-w-0 h-full bg-content-surface">
+<!-- 2. Top Native macOS Toolbar (TopNavBar) -->
+<header class="h-[46px] shrink-0 bg-window-canvas border-b border-hairline-divider flex items-center justify-between px-space-lg">
+<div class="flex items-center gap-space-sm">
+<span class="font-caption-label text-caption-label text-secondary-label bg-surface-container px-space-sm py-0.5 rounded-lg border border-hairline-divider whitespace-nowrap">macOS 14+ · 本機只讀掃描</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-space-xs px-2.5 py-1 rounded-lg bg-content-surface border border-hairline-divider text-primary-label font-control-label text-control-label hover:bg-surface-container transition-colors duration-150 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[15px] text-secondary-label" data-icon="folder_open">folder_open</span>
+<span>掃描範圍（3）</span>
+</button>
+<button class="flex items-center gap-space-xs px-2.5 py-1 rounded-lg bg-content-surface border border-hairline-divider text-primary-label font-control-label text-control-label hover:bg-surface-container transition-colors duration-150 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[15px] text-secondary-label" data-icon="menu_book">menu_book</span>
+<span>索引引導</span>
+</button>
+<button class="flex items-center gap-space-xs px-2.5 py-1 rounded-lg bg-content-surface border border-hairline-divider text-primary-label font-control-label text-control-label hover:bg-surface-container transition-colors duration-150 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[15px] text-primary" data-icon="refresh">refresh</span>
+<span>重新掃描</span>
+</button>
+<button class="flex items-center justify-center w-8 h-7 rounded-lg bg-brand-tint border border-primary/30 text-primary hover:bg-brand-tint/80 transition-colors duration-150" id="toggleInspectorBtn" title="切換右側檢查器" type="button">
+<span class="material-symbols-outlined text-[17px]" data-icon="dock_to_left">dock_to_left</span>
+</button>
+</div>
+</header>
+<!-- Workspace + Inspector Split -->
+<div class="flex-1 flex min-h-0 overflow-hidden">
+<!-- 3. Center Main Workspace -->
+<main class="flex-1 flex flex-col min-w-0 bg-content-surface">
+<!-- (1) Header row: Title + 4-segment interactive safety KPI summary bar -->
+<div class="px-space-lg py-2.5 border-b border-hairline-divider flex items-center justify-between gap-space-sm">
+<h1 class="font-page-title text-[20px] leading-[26px] font-semibold text-primary-label tracking-tight whitespace-nowrap">清理中心</h1>
+<div aria-label="安全分級篩選" class="flex items-center gap-1.5" role="tablist">
+<button class="kpi-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-tint border border-primary-container text-primary font-caption-label text-caption-label font-medium tabular-nums whitespace-nowrap transition-colors duration-150" data-kpi="all" type="button">
+<span>全部 34 · 12.6 GB</span>
+</button>
+<button class="kpi-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated-card border border-hairline-divider text-primary-label hover:bg-surface-container font-caption-label text-caption-label tabular-nums whitespace-nowrap transition-colors duration-150" data-kpi="reclaimable" type="button">
+<span class="material-symbols-outlined text-[14px] text-tier-reclaimable-text" data-icon="verified_user">verified_user</span>
+<span>可回收 16 · 5.8 GB</span>
+</button>
+<button class="kpi-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated-card border border-hairline-divider text-primary-label hover:bg-surface-container font-caption-label text-caption-label tabular-nums whitespace-nowrap transition-colors duration-150" data-kpi="review" type="button">
+<span class="material-symbols-outlined text-[14px] text-tier-review-text" data-icon="gpp_maybe">gpp_maybe</span>
+<span>需覆核 9 · 4.5 GB</span>
+</button>
+<button class="kpi-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-elevated-card border border-hairline-divider text-primary-label hover:bg-surface-container font-caption-label text-caption-label tabular-nums whitespace-nowrap transition-colors duration-150" data-kpi="protected" type="button">
+<span class="material-symbols-outlined text-[14px] text-tier-protected-text" data-icon="lock">lock</span>
+<span>受保護 9 · 2.4 GB</span>
+</button>
+</div>
+</div>
+<!-- (2) Compact 2-Row Filter Bar + Slim Amber Ribbon -->
+<div class="px-space-lg py-2 bg-window-canvas/60 border-b border-hairline-divider space-y-1.5">
+<!-- Filter Row 1: Search + Source + Reason + Sort + AI Advanced Settings on ONE horizontal line -->
+<div class="flex items-center gap-1.5">
+<div class="relative flex-1 min-w-[140px]">
+<span class="material-symbols-outlined text-[15px] text-tertiary-label absolute left-2 top-1/2 -translate-y-1/2" data-icon="search">search</span>
+<input class="w-full pl-7 pr-2 py-1 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label placeholder:text-tertiary-label focus:outline-none focus:border-primary-container" placeholder="搜尋名稱、路徑或原因" type="text"/>
+</div>
+<select class="py-1 pl-2 pr-6 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label focus:outline-none focus:border-primary-container whitespace-nowrap">
+<option>來源：全部</option>
+<option>應用程式規則</option>
+<option>開發與建置</option>
+<option>AI 工具</option>
+<option>發佈與模擬器</option>
+<option>索引管理</option>
+</select>
+<select class="py-1 pl-2 pr-6 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label focus:outline-none focus:border-primary-container whitespace-nowrap">
+<option>原因：全部</option>
+<option>可自動重建</option>
+<option>過時版本</option>
+<option>需人工覆核</option>
+</select>
+<select class="py-1 pl-2 pr-6 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label focus:outline-none focus:border-primary-container whitespace-nowrap">
+<option>大小 ↓</option>
+<option>最近修改</option>
+<option>安全等級</option>
+</select>
+<button class="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label hover:bg-surface-container whitespace-nowrap transition-colors duration-150" type="button">
+<span>AI 進階設定</span>
+<span class="material-symbols-outlined text-[14px] text-secondary-label" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<!-- Filter Row 2: Slim utility strip -->
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-md font-caption-label text-caption-label text-secondary-label">
+<label class="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+<input class="rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5" type="checkbox"/>
+<span>允許 AI 舊對話 30天+</span>
+</label>
+<label class="inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+<input checked="" class="rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5" type="checkbox"/>
+<span>手動覆核工作副本</span>
+</label>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2 py-0.5 rounded-lg bg-content-surface border border-hairline-divider text-primary font-caption-label text-caption-label hover:bg-brand-tint transition-colors duration-150 whitespace-nowrap" id="selectSuggestedBtn" type="button">選取可回收建議項</button>
+<button class="px-2 py-0.5 rounded-lg bg-content-surface border border-hairline-divider text-secondary-label font-caption-label text-caption-label hover:text-primary-label transition-colors duration-150 whitespace-nowrap" id="deselectAllBtn" type="button">取消全選</button>
+</div>
+</div>
+<!-- Slim 1-line amber info ribbon -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tier-review-fill text-tier-review-text font-caption-label text-caption-label whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]" data-icon="info">info</span>
+<span>另有 1 項已選取位於篩選外，移至垃圾桶時仍會包含</span>
+</div>
+</div>
+<!-- (3) Clean Native macOS 2-Line Inset List Rows (All 6 Rows Visible) -->
+<div class="flex-1 overflow-y-auto px-space-lg py-2 space-y-1">
+<!-- Row 1 (checked) -->
+<div class="result-row px-3 py-2 rounded-xl bg-content-surface border border-hairline-divider/70 hover:bg-brand-tint/40 cursor-pointer transition-colors" data-size="2.84" data-tier="reclaimable">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<input checked="" class="row-checkbox rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5 shrink-0" type="checkbox"/>
+<span class="text-primary-label font-body-title text-body-title font-semibold truncate">Xcode DerivedData — SampleApp</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-reclaimable-fill text-tier-reclaimable-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">可回收</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">2026/11/26</span>
+<span class="font-body-title text-body-title text-primary-label font-semibold tabular-nums whitespace-nowrap w-16 text-right">2.84 GB</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-secondary-label truncate">
+<span class="text-tertiary-label shrink-0">開發與建置</span>
+<span>·</span>
+<span class="truncate">閒置 19 天，可由 Xcode 自動重建</span>
+</div>
+</div>
+<!-- Row 2 (checked, alternating) -->
+<div class="result-row px-3 py-2 rounded-xl bg-alternating-row border border-hairline-divider/70 hover:bg-brand-tint/40 cursor-pointer transition-colors" data-size="1.12" data-tier="reclaimable">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<input checked="" class="row-checkbox rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5 shrink-0" type="checkbox"/>
+<span class="text-primary-label font-body-title text-body-title font-semibold truncate">Lark 過時更新包與舊日誌</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-reclaimable-fill text-tier-reclaimable-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">可回收</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">2026/11/12</span>
+<span class="font-body-title text-body-title text-primary-label font-semibold tabular-nums whitespace-nowrap w-16 text-right">1.12 GB</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-secondary-label truncate">
+<span class="text-tertiary-label shrink-0">應用程式規則 · Lark</span>
+<span>·</span>
+<span class="truncate">早於目前版本且無待更新；絕不碰帳號與聊天庫</span>
+</div>
+</div>
+<!-- Row 3 (checked & highlighted selected row) -->
+<div class="result-row px-3 py-2 rounded-xl bg-brand-tint border border-primary-container/60 cursor-pointer transition-colors" data-size="1.48" data-tier="review">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<input checked="" class="row-checkbox rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5 shrink-0" type="checkbox"/>
+<span class="text-primary font-body-title text-body-title font-semibold truncate">AI 工作副本 — feature-sample-ui</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-review-fill text-tier-review-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">需覆核</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-primary-label tabular-nums whitespace-nowrap">2026/12/01</span>
+<span class="font-body-title text-body-title text-primary font-semibold tabular-nums whitespace-nowrap w-16 text-right">1.48 GB</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-primary/80 truncate">
+<span class="shrink-0">AI 工具 · Codex</span>
+<span>·</span>
+<span class="truncate text-primary-label">含未合併提交，須逐項覆核並自動建立 Git 保護參照</span>
+</div>
+</div>
+<!-- Row 4 (unchecked, alternating) -->
+<div class="result-row px-3 py-2 rounded-xl bg-alternating-row border border-hairline-divider/70 hover:bg-brand-tint/40 cursor-pointer transition-colors" data-size="0.64" data-tier="review">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<input class="row-checkbox rounded border-outline-variant text-primary-container focus:ring-0 w-3.5 h-3.5 shrink-0" type="checkbox"/>
+<span class="text-primary-label font-body-title text-body-title font-semibold truncate">Cursor 本機對話歷史</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-review-fill text-tier-review-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">需覆核</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">2026/10/18</span>
+<span class="font-body-title text-body-title text-primary-label font-semibold tabular-nums whitespace-nowrap w-16 text-right">640 MB</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-secondary-label truncate">
+<span class="text-tertiary-label shrink-0">AI 工具 · Cursor</span>
+<span>·</span>
+<span class="truncate">閒置 42 天，非可重建快取；須個別確認</span>
+</div>
+</div>
+<!-- Row 5 (disabled lock icon + inline compact button) -->
+<div class="result-row px-3 py-2 rounded-xl bg-content-surface border border-hairline-divider/70 opacity-90" data-tier="protected">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[15px] text-tier-protected-text shrink-0" data-icon="lock">lock</span>
+<span class="text-primary-label font-body-title text-body-title font-semibold truncate">CodeGraph 專案語意索引</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-protected-fill text-tier-protected-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">受保護</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">2026/12/01</span>
+<span class="font-body-title text-body-title text-secondary-label font-semibold tabular-nums whitespace-nowrap w-16 text-right">1.65 GB</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-secondary-label">
+<div class="flex items-center gap-2 min-w-0 truncate">
+<span class="text-tertiary-label shrink-0">索引管理 · 只讀</span>
+<span>·</span>
+<span class="truncate">受保護開發索引，不自動清理</span>
+</div>
+<button class="px-2 py-0.5 rounded-full bg-elevated-card border border-hairline-divider text-primary font-caption-label text-caption-label hover:bg-brand-tint shrink-0 whitespace-nowrap" type="button">開啟只讀引導</button>
+</div>
+</div>
+<!-- Row 6 (disabled lock icon, alternating) -->
+<div class="result-row px-3 py-2 rounded-xl bg-alternating-row border border-hairline-divider/70 opacity-90" data-tier="protected">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[15px] text-tier-protected-text shrink-0" data-icon="lock">lock</span>
+<span class="text-primary-label font-body-title text-body-title font-semibold truncate">Lark 帳號與聊天資料庫</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-protected-fill text-tier-protected-text font-caption-label text-caption-label font-medium whitespace-nowrap shrink-0">受保護</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">2026/12/01</span>
+<span class="font-body-title text-body-title text-secondary-label font-semibold tabular-nums whitespace-nowrap w-16 text-right">710 MB</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pl-5.5 mt-0.5 font-caption-label text-caption-label text-secondary-label truncate">
+<span class="text-tertiary-label shrink-0">應用程式規則 · Lark</span>
+<span>·</span>
+<span class="truncate">執行中且屬使用者核心資料，永久保留</span>
+</div>
+</div>
+</div>
+<!-- (4) Persistent Action Footer (48px height, single crisp line) -->
+<footer class="h-[48px] shrink-0 bg-content-surface border-t border-hairline-divider px-space-lg flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-2 font-caption-label text-caption-label text-secondary-label tabular-nums whitespace-nowrap">
+<span>上次掃描：剛剛 · 檢查 42,180 檔</span>
+<span class="text-tier-review-text bg-tier-review-fill px-2 py-0.5 rounded-full whitespace-nowrap">略過 2 項警告</span>
+</div>
+<div class="flex items-center gap-2.5 whitespace-nowrap">
+<span class="font-control-label text-control-label text-primary-label tabular-nums whitespace-nowrap" id="footerSummary">已選 3 項（含 1 項需覆核）· 預估移入 5.44 GB</span>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container hover:bg-brand-hover text-on-primary font-control-label text-control-label font-medium shadow-sm transition-colors duration-150 whitespace-nowrap" type="button">
+                預覽並移至垃圾桶…
+              </button>
+</div>
+</footer>
+</main>
+<!-- 4. Trailing Right Inspector Panel (compact ~252px wide) -->
+<aside class="w-[252px] shrink-0 bg-elevated-card border-l border-hairline-divider flex flex-col justify-between p-space-md overflow-y-auto transition-all duration-200" id="inspectorPanel">
+<div class="space-y-space-md">
+<!-- Header -->
+<div class="space-y-1.5">
+<h2 class="font-section-title text-section-title text-primary-label leading-snug">AI 工作副本 — feature-sample-ui</h2>
+<div class="flex items-center gap-space-sm">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-review-fill text-tier-review-text font-caption-label text-caption-label font-medium whitespace-nowrap">需覆核</span>
+<span class="font-caption-label text-caption-label text-secondary-label whitespace-nowrap">AI 工具 · Codex</span>
+</div>
+</div>
+<!-- Metadata rows -->
+<div class="border-t border-b border-hairline-divider py-2.5 space-y-1.5 font-caption-label text-caption-label">
+<div class="flex justify-between">
+<span class="text-secondary-label">大小</span>
+<span class="text-primary-label font-medium tabular-nums">1.48 GB</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary-label">檔案數</span>
+<span class="text-primary-label font-medium tabular-nums">1,924</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary-label">最近修改</span>
+<span class="text-primary-label font-medium tabular-nums">2026/12/01</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary-label">關聯項目</span>
+<span class="text-primary-label font-medium">1 個 Git 管理目錄</span>
+</div>
+</div>
+<!-- Monospace full path -->
+<div class="space-y-1.5">
+<div class="font-caption-label text-caption-label text-secondary-label font-medium">完整路徑</div>
+<div class="p-space-sm rounded-lg bg-content-surface border border-hairline-divider font-mono-path text-mono-path text-primary-label break-all select-all">
+                ~/Projects/sample-repo/.worktrees/feature-sample-ui
+              </div>
+<div class="flex items-center gap-space-sm">
+<button class="flex-1 py-1 px-2 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label hover:bg-surface-container transition-colors whitespace-nowrap" type="button">在 Finder 顯示</button>
+<button class="flex-1 py-1 px-2 rounded-lg bg-content-surface border border-hairline-divider font-caption-label text-caption-label text-primary-label hover:bg-surface-container transition-colors whitespace-nowrap" type="button">複製路徑</button>
+</div>
+</div>
+<!-- Safety & recovery notice card -->
+<div class="p-2.5 rounded-xl bg-tier-review-fill/70 border border-tier-review-text/20 space-y-space-xs">
+<div class="flex items-center gap-1.5 text-tier-review-text font-caption-label text-caption-label font-semibold">
+<span class="material-symbols-outlined text-[15px]" data-icon="shield">shield</span>
+<span>安全與還原說明</span>
+</div>
+<p class="font-caption-label text-caption-label text-primary-label leading-relaxed">
+                此工作副本包含未合併提交。移至系統垃圾桶前，NookSweep 會自動建立 Git 保護參照（<span class="font-mono-path text-mono-path">refs/nooksweep/</span>），您可隨時從垃圾桶或透過 Git 參照完整還原。
+              </p>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</div>
+<script>
+    // Toggle Right Inspector Panel
+    const toggleBtn = document.getElementById('toggleInspectorBtn');
+    const inspector = document.getElementById('inspectorPanel');
+    toggleBtn.addEventListener('click', () => {
+      inspector.classList.toggle('hidden');
+      toggleBtn.classList.toggle('bg-brand-tint');
+      toggleBtn.classList.toggle('text-primary');
+      toggleBtn.classList.toggle('bg-content-surface');
+      toggleBtn.classList.toggle('text-secondary-label');
+    });
+
+    // KPI Filter Bar active state
+    const kpiBtns = document.querySelectorAll('.kpi-btn');
+    kpiBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        kpiBtns.forEach(b => {
+          b.classList.remove('bg-brand-tint', 'border-primary-container', 'text-primary', 'font-medium');
+          b.classList.add('bg-elevated-card', 'border-hairline-divider', 'text-primary-label');
+        });
+        btn.classList.remove('bg-elevated-card', 'border-hairline-divider', 'text-primary-label');
+        btn.classList.add('bg-brand-tint', 'border-primary-container', 'text-primary', 'font-medium');
+      });
+    });
+
+    // Dynamic Footer Summary on checkbox change
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    const footerSummary = document.getElementById('footerSummary');
+
+    function updateSummary() {
+      let count = 0;
+      let reviewCount = 0;
+      let totalGB = 0;
+      checkboxes.forEach(cb => {
+        if (cb.checked) {
+          count++;
+          const row = cb.closest('.result-row');
+          const size = parseFloat(row.dataset.size || 0);
+          totalGB += size;
+          if (row.dataset.tier === 'review') reviewCount++;
+        }
+      });
+      const reviewText = reviewCount > 0 ? `（含 ${reviewCount} 項需覆核）` : '';
+      footerSummary.textContent = `已選 ${count} 項${reviewText} · 預估移入 ${totalGB.toFixed(2)} GB`;
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
+
+    document.getElementById('deselectAllBtn').addEventListener('click', () => {
+      checkboxes.forEach(cb => cb.checked = false);
+      updateSummary();
+    });
+
+    document.getElementById('selectSuggestedBtn').addEventListener('click', () => {
+      checkboxes.forEach(cb => {
+        const row = cb.closest('.result-row');
+        cb.checked = row.dataset.tier === 'reclaimable';
+      });
+      updateSummary();
+    });
+  </script>
+</body></html>

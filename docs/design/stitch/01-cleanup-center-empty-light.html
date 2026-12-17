@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant-TW"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NookSweep 2.0 — 清理中心</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-label": "#161A1F",
+            "secondary-label": "#57606A",
+            "background": "#f7fafa",
+            "brand-tint": "#E7F3F4",
+            "on-background": "#181c1d",
+            "inverse-surface": "#2d3132",
+            "secondary-fixed": "#ffddb2",
+            "on-secondary-fixed-variant": "#624000",
+            "content-surface": "#FFFFFF",
+            "on-tertiary-fixed-variant": "#6c3a0e",
+            "tier-review-fill": "#FEF3DC",
+            "tier-reclaimable-text": "#146C43",
+            "on-surface": "#181c1d",
+            "tier-reclaimable-fill": "#E6F5EC",
+            "alternating-row": "#F4F6F8",
+            "window-canvas": "#F7F8FA",
+            "tertiary-container": "#8f5629",
+            "secondary-container": "#ffb94d",
+            "surface-container-high": "#e6e9e9",
+            "on-surface-variant": "#3f484a",
+            "on-primary-fixed": "#001f23",
+            "primary": "#00545c",
+            "surface-variant": "#e0e3e3",
+            "tertiary-label": "#8C959F",
+            "surface-container-low": "#f1f4f4",
+            "secondary-fixed-dim": "#ffb94d",
+            "on-secondary-fixed": "#291800",
+            "sidebar-vibrancy": "#EEF1F4",
+            "outline-variant": "#bec8ca",
+            "tier-protected-fill": "#ECEFF3",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "elevated-card": "#F9FAFB",
+            "surface-bright": "#f7fafa",
+            "inverse-on-surface": "#eef1f1",
+            "surface-tint": "#006973",
+            "on-error-container": "#93000a",
+            "brand-hover": "#0B565E",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#ffdcc5",
+            "on-secondary-container": "#724a00",
+            "primary-fixed-dim": "#85d3de",
+            "tier-protected-text": "#4B5563",
+            "error-container": "#ffdad6",
+            "outline": "#6f797a",
+            "on-tertiary-container": "#ffdac2",
+            "secondary": "#815500",
+            "inverse-primary": "#85d3de",
+            "surface-dim": "#d7dadb",
+            "error": "#ba1a1a",
+            "primary-fixed": "#a1effa",
+            "tier-review-text": "#9A5B00",
+            "primary-container": "#0f6e78",
+            "tertiary": "#723f13",
+            "surface-container": "#ebeeef",
+            "surface": "#f7fafa",
+            "on-tertiary": "#ffffff",
+            "hairline-divider": "#DCE1E7",
+            "on-primary-fixed-variant": "#004f57",
+            "surface-container-highest": "#e0e3e3",
+            "on-tertiary-fixed": "#301400",
+            "on-primary-container": "#a0edf9",
+            "tertiary-fixed-dim": "#ffb783",
+            "on-primary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "4px",
+            "gutter": "16px",
+            "space-2xl": "24px",
+            "space-md": "12px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "margin": "20px",
+            "space-xl": "20px"
+          },
+          "fontFamily": {
+            "body-title": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"],
+            "mono-path": ["JetBrains Mono", "monospace"],
+            "kpi-metric": ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            "control-label": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"],
+            "section-title": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"],
+            "caption-label": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"],
+            "page-title": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"],
+            "empty-headline": ["Inter", "-apple-system", "BlinkMacSystemFont", "PingFang TC", "sans-serif"]
+          },
+          "fontSize": {
+            "body-title": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "mono-path": ["11px", { "lineHeight": "15px", "fontWeight": "400" }],
+            "kpi-metric": ["20px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "control-label": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "section-title": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "caption-label": ["11.5px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "page-title": ["24px", { "lineHeight": "30px", "fontWeight": "600" }],
+            "empty-headline": ["22px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex items-center justify-center p-space-xl antialiased selection:bg-brand-tint selection:text-primary">
+<!-- macOS 14 Application Window (980x640) -->
+<div class="w-[980px] h-[640px] bg-window-canvas rounded-[12px] border border-hairline-divider shadow-[0_24px_60px_-12px_rgba(22,26,31,0.16),0_4px_16px_-2px_rgba(22,26,31,0.06)] flex overflow-hidden">
+<!-- Left NavigationSplitView Sidebar (216px) -->
+<aside class="w-[216px] shrink-0 h-full bg-sidebar-vibrancy border-r border-hairline-divider flex flex-col justify-between px-space-md py-space-lg select-none">
+<!-- Top Section: Traffic Lights + Brand + Nav -->
+<div class="flex flex-col">
+<!-- macOS Window Traffic Lights -->
+<div class="flex items-center gap-[8px] px-space-xs mb-space-xl">
+<span class="w-[12px] h-[12px] rounded-full bg-[#FF5F57] border border-[#E0443E]/40 inline-block"></span>
+<span class="w-[12px] h-[12px] rounded-full bg-[#FEBC2E] border border-[#D89E24]/40 inline-block"></span>
+<span class="w-[12px] h-[12px] rounded-full bg-[#28C840] border border-[#1AAB29]/40 inline-block"></span>
+</div>
+<!-- Brand Block -->
+<div class="flex items-center gap-space-md px-space-xs mb-space-2xl">
+<!-- NookSweep 2.0 Geometric Squircle Icon -->
+<div class="w-[34px] h-[34px] shrink-0 rounded-[9px] bg-primary-container flex items-center justify-center shadow-sm relative overflow-hidden">
+<svg aria-label="NookSweep 2.0 geometric squircle app icon" fill="none" height="22" viewbox="0 0 24 24" width="22" xmlns="http://www.w3.org/2000/svg">
+<path d="M6 17.5V7.5C6 6.67157 6.67157 6 7.5 6H9.2C9.8 6 10.35 6.32 10.65 6.84L14.35 13.16C14.65 13.68 15.2 14 15.8 14H17.5C18.3284 14 19 13.3284 19 12.5V6.5" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M6 17.5C9.5 17.5 13.5 13.5 18.5 7.5" opacity="0.75" stroke="#A0EDF9" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="19" cy="5.5" fill="#FFB94D" r="1.75"></circle>
+</svg>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-section-title text-section-title text-primary-label tracking-tight leading-tight">NookSweep</span>
+<span class="font-caption-label text-caption-label text-secondary-label truncate mt-[1px]">先看清楚，再騰出空間</span>
+</div>
+</div>
+<!-- Simplified 3-Item Navigation List -->
+<nav aria-label="主要導覽" class="flex flex-col gap-[4px]">
+<!-- Active Item: 清理中心 -->
+<a class="flex items-center gap-space-sm px-space-sm py-[7px] rounded-xl bg-brand-tint text-primary font-body-title text-body-title transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1, 'wght' 500;">cleaning_services</span>
+<span>清理中心</span>
+</a>
+<!-- Inactive Item: 即時狀態 -->
+<a class="flex items-center gap-space-sm px-space-sm py-[7px] rounded-xl text-secondary-label hover:bg-surface-container hover:text-primary-label font-body-title text-body-title transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">monitoring</span>
+<span>即時狀態</span>
+</a>
+<!-- Inactive Item: 軟體移除 -->
+<a class="flex items-center gap-space-sm px-space-sm py-[7px] rounded-xl text-secondary-label hover:bg-surface-container hover:text-primary-label font-body-title text-body-title transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">delete_sweep</span>
+<span>軟體移除</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Fixed '這部 Mac' Disk Storage Block -->
+<div class="flex flex-col gap-space-md px-space-xs">
+<div class="flex flex-col gap-[6px]">
+<div class="flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-secondary-label font-medium">這部 Mac</span>
+<span class="font-caption-label text-caption-label text-primary-label font-semibold tabular-nums">184.6 GB 可用</span>
+</div>
+<!-- Slim Horizontal Progress Bar -->
+<div class="w-full h-[5px] bg-hairline-divider rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 64%;"></div>
+</div>
+<span class="font-caption-label text-caption-label text-tertiary-label">容量 512 GB · 含系統可回收空間</span>
+</div>
+<div class="border-t border-hairline-divider"></div>
+<div class="flex items-start gap-[6px]">
+<span class="material-symbols-outlined text-[15px] text-primary mt-[1px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<div class="flex flex-col">
+<span class="font-caption-label text-caption-label text-primary-label font-medium">僅移至系統垃圾桶</span>
+<span class="font-caption-label text-caption-label text-tertiary-label">本機只讀掃描 · 不需管理員權限</span>
+</div>
+</div>
+<button class="flex items-center gap-[5px] text-secondary-label hover:text-primary font-caption-label text-caption-label transition-colors duration-150 w-fit mt-[2px]" type="button">
+<span class="material-symbols-outlined text-[15px]">help</span>
+<span>使用說明</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Workspace (flex-1) -->
+<main class="flex-1 h-full bg-content-surface flex flex-col min-w-0">
+<!-- Top Native macOS Toolbar (52px) -->
+<header class="h-[52px] shrink-0 bg-window-canvas border-b border-hairline-divider px-space-xl flex items-center justify-end gap-space-sm">
+<button class="inline-flex items-center gap-[5px] px-[10px] py-[5px] rounded-xl bg-content-surface border border-hairline-divider text-primary-label hover:bg-surface-container-low font-control-label text-control-label transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px] text-secondary-label">tune</span>
+<span>掃描範圍（已設 2 項）</span>
+</button>
+<button class="inline-flex items-center gap-[5px] px-[10px] py-[5px] rounded-xl bg-content-surface border border-hairline-divider text-primary-label hover:bg-surface-container-low font-control-label text-control-label transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px] text-secondary-label">menu_book</span>
+<span>索引引導</span>
+</button>
+<button class="inline-flex items-center gap-[5px] px-[10px] py-[5px] rounded-xl bg-content-surface border border-hairline-divider text-secondary-label hover:bg-surface-container-low hover:text-primary-label font-control-label text-control-label transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px]">refresh</span>
+<span>重新掃描</span>
+</button>
+<div class="w-[1px] h-[16px] bg-hairline-divider mx-[2px]"></div>
+<button class="inline-flex items-center justify-center w-[28px] h-[28px] rounded-xl text-secondary-label hover:bg-surface-container hover:text-primary-label transition-colors duration-150" title="切換檢閱器" type="button">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</header>
+<!-- Page Header -->
+<div class="px-space-2xl pt-space-lg pb-space-md border-b border-hairline-divider shrink-0">
+<h1 class="font-page-title text-page-title text-primary-label tracking-tight">清理中心</h1>
+<p class="font-body-title text-body-title text-secondary-label font-normal mt-[2px]">一次掃描，統一預覽安全原因與回收</p>
+</div>
+<!-- Centered Empty State Canvas -->
+<div class="flex-1 flex flex-col items-center justify-between px-space-2xl py-space-xl overflow-hidden">
+<!-- Centerpiece Hero -->
+<div class="flex flex-col items-center text-center max-w-[480px] my-auto">
+<!-- Larger Nook Aperture Squircle Emblem -->
+<div class="w-[60px] h-[60px] rounded-[16px] bg-brand-tint border border-primary/15 flex items-center justify-center mb-space-lg shadow-sm">
+<div class="w-[44px] h-[44px] rounded-[12px] bg-primary-container flex items-center justify-center">
+<svg fill="none" height="26" viewbox="0 0 24 24" width="26" xmlns="http://www.w3.org/2000/svg">
+<path d="M6 17.5V7.5C6 6.67157 6.67157 6 7.5 6H9.2C9.8 6 10.35 6.32 10.65 6.84L14.35 13.16C14.65 13.68 15.2 14 15.8 14H17.5C18.3284 14 19 13.3284 19 12.5V6.5" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M6 17.5C9.5 17.5 13.5 13.5 18.5 7.5" opacity="0.8" stroke="#A0EDF9" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="19" cy="5.5" fill="#FFB94D" r="1.75"></circle>
+</svg>
+</div>
+</div>
+<h2 class="font-empty-headline text-empty-headline text-primary-label tracking-tight mb-space-sm">讓 Mac 回到清爽節奏</h2>
+<p class="font-body-title text-body-title text-secondary-label font-normal leading-relaxed mb-space-xl">
+            一次掃描應用程式規則、系統快取、開發建置與 AI 工具資料。<br/>掃描只會讀取資料，完成後由你確認並移至垃圾桶。
+          </p>
+<!-- Action Row -->
+<div class="flex items-center gap-space-md">
+<button class="inline-flex items-center gap-[6px] px-[18px] py-[8px] rounded-xl bg-primary-container hover:bg-brand-hover text-on-primary font-body-title text-body-title shadow-sm transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[17px]">search</span>
+<span>開始掃描</span>
+</button>
+<button class="inline-flex items-center gap-[6px] px-[16px] py-[8px] rounded-xl bg-content-surface border border-hairline-divider hover:bg-surface-container-low text-primary-label font-body-title text-body-title transition-colors duration-150" type="button">
+<span>設定掃描範圍</span>
+</button>
+</div>
+</div>
+<!-- 4-Column Unified Scan Sources Overview Strip -->
+<div class="w-full grid grid-cols-4 gap-space-md shrink-0 mt-space-lg">
+<div class="bg-elevated-card border border-hairline-divider rounded-[10px] p-space-md flex flex-col gap-[4px]">
+<div class="flex items-center gap-[6px] text-primary-label font-body-title text-body-title">
+<span class="material-symbols-outlined text-[16px] text-primary">apps</span>
+<span>應用程式規則</span>
+</div>
+<p class="font-caption-label text-caption-label text-secondary-label leading-snug">瀏覽器、系統快取、舊日誌與 Lark 安全規則</p>
+</div>
+<div class="bg-elevated-card border border-hairline-divider rounded-[10px] p-space-md flex flex-col gap-[4px]">
+<div class="flex items-center gap-[6px] text-primary-label font-body-title text-body-title">
+<span class="material-symbols-outlined text-[16px] text-primary">terminal</span>
+<span>開發與建置</span>
+</div>
+<p class="font-caption-label text-caption-label text-secondary-label leading-snug">Xcode、Maven、Gradle、套件快取與相依目錄</p>
+</div>
+<div class="bg-elevated-card border border-hairline-divider rounded-[10px] p-space-md flex flex-col gap-[4px]">
+<div class="flex items-center gap-[6px] text-primary-label font-body-title text-body-title">
+<span class="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>
+<span>AI 工具資料</span>
+</div>
+<p class="font-caption-label text-caption-label text-secondary-label leading-snug">快取、舊版本、舊對話與工作副本進階覆核</p>
+</div>
+<div class="bg-elevated-card border border-hairline-divider rounded-[10px] p-space-md flex flex-col gap-[4px]">
+<div class="flex items-center gap-[6px] text-primary-label font-body-title text-body-title">
+<span class="material-symbols-outlined text-[16px] text-secondary-label">shield</span>
+<span>索引管理（只讀）</span>
+</div>
+<p class="font-caption-label text-caption-label text-secondary-label leading-snug">CodeGraph 等開發索引受保護核對引導</p>
+</div>
+</div>
+</div>
+<!-- Persistent Bottom Footer Bar (52px) -->
+<footer class="h-[52px] shrink-0 bg-content-surface border-t border-hairline-divider px-space-xl flex items-center justify-between">
+<span class="font-caption-label text-caption-label text-secondary-label">尚未掃描 · 預設空選，絕不自動刪除</span>
+<span class="font-caption-label text-caption-label text-secondary-label">僅移至系統垃圾桶 · 可隨時還原</span>
+</footer>
+</main>
+</div>
+</body></html>
