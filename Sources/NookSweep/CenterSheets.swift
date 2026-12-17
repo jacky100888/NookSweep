@@ -199,7 +199,7 @@ struct CenterReviewSheet: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("覆核並移至系統垃圾桶")
                         .font(.system(size: 18, weight: .semibold))
-                    Text("共選取 \(model.selectedItems.count) 個項目，預估移入 \(formatBytes(model.selectedEstimatedBytes))。所有項目僅移至系統垃圾桶，絕不永久刪除。")
+                    Text("共選取 \(model.selectedItems.count) 個項目，預估移入 \(formatBytes(model.selectedEstimatedBytes))。所有項目只會移至系統垃圾桶，不會永久刪除。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -267,7 +267,7 @@ struct CenterReviewSheet: View {
                     if model.selectedLarkCount > 0 {
                         riskNoticeCard(
                             title: "Lark 應用程式規則提醒",
-                            body: "僅移出已確認過時的更新包、舊日誌與可重建快取，絕不異動帳號與聊天資料庫；請先完全結束 Lark。"
+                            body: "僅移出已確認過時的更新包、舊日誌與可重建快取，不異動帳號與聊天資料庫；請先完全結束 Lark。"
                         )
                     }
 

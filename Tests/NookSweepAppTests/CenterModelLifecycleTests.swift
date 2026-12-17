@@ -131,6 +131,7 @@ import Testing
     model.startScan()
     try await awaitCenterIdle(model)
     model.toggleSelection(safeItem.id)
+    model.openReview()
     model.confirmAndMove()
     try await awaitCenterIdle(model)
     #expect(model.lastOutcome != nil)
@@ -342,8 +343,10 @@ import Testing
     try await awaitCenterIdle(model)
     model.selectVisibleRecommended()
     #expect(!model.requiresExtraConfirmation)
-    #expect(model.canExecuteMove)
+    #expect(!model.canExecuteMove)
 
+    model.openReview()
+    #expect(model.canExecuteMove)
     model.confirmAndMove()
     try await awaitCenterIdle(model)
 
@@ -504,6 +507,7 @@ import Testing
     try await awaitCenterIdle(model)
 
     model.toggleSelection(safeItem.id)
+    model.openReview()
     model.confirmAndMove()
     try await started.waitUntilSignaled()
 

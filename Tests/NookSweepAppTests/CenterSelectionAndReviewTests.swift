@@ -399,3 +399,63 @@ import Testing
     #expect(Set(model.selectedItems.map(\.id)) == [middle.id, oldest.id])
     #expect(model.hiddenSelectionCount == 1)
 }
+
+@Test @MainActor func reviewRecordingAndMoveRequireOpenReviewInCenterSection() async throws {
+    let engine = FakeCenterEngine()
+    let reviewItem = makeCenterItem(source: .application, safety: .review, title: "Lark 舊更新包", path: "/Gate/lark", bytes: 2_000, tier: .lark)
+    await engine.setScanHandler { _, _, _, _ in
+        CenterPreview(items: [reviewItem], warnings: [], inspectedCount: 1)
+    }
+
+    let model = makeTestCenterModel(engine: engine)
+    model.startScan()
+    try await awaitCenterIdle(model)
+    model.toggleSelection(reviewItem.id)
+
+    // 未開啟預覽頁時不得記錄覆核或執行搬移
+    model.setReviewed(reviewItem.id, reviewed: true)
+    model.toggleReviewed(reviewItem.id)
+    model.confirmedSensitiveConsent = true
+    #expect(model.reviewedIDs.isEmpty)
+    #expect(!model.canExecuteMove)
+    model.confirmAndMove()
+    #expect(await engine.moveCalls.isEmpty)
+
+    // 非清理中心分頁時不得開啟預覽、記錄覆核或執行搬移
+    model.selectSection(.status)
+    model.openReview()
+    #expect(!model.showReviewSheet)
+    model.setReviewed(reviewItem.id, reviewed: true)
+    #expect(model.reviewedIDs.isEmpty)
+    #expect(!model.canExecuteMove)
+
+    // 即使外部手動改 showReviewSheet，不在清理中心仍不可記錄覆核或搬移
+    model.showReviewSheet = true
+    model.setReviewed(reviewItem.id, reviewed: true)
+    #expect(model.reviewedIDs.isEmpty)
+    #expect(!model.canExecuteMove)
+    model.confirmAndMove()
+    #expect(await engine.moveCalls.isEmpty)
+}
+
+@Test func isLarkDependsStrictlyOnTierRatherThanPathStrings() {
+    let spoofedPathItem = makeCenterItem(
+        source: .application,
+        safety: .safe,
+        title: "lark-demo-cache",
+        path: "/Fixture/Library/Caches/LarkInternational/feishu/sample",
+        tier: .priority
+    )
+    let actualLarkItem = makeCenterItem(
+        source: .application,
+        safety: .review,
+        title: "舊日誌",
+        path: "/Fixture/Library/Caches/generic/old.log",
+        tier: .lark
+    )
+
+    #expect(!spoofedPathItem.isLark)
+    #expect(spoofedPathItem.sourceBadgeLabel == CenterSource.application.rawValue)
+    #expect(actualLarkItem.isLark)
+    #expect(actualLarkItem.sourceBadgeLabel == "應用程式規則 · Lark")
+}

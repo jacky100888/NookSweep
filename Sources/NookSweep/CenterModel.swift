@@ -167,17 +167,11 @@ extension CenterItem {
     }
 
     var isLark: Bool {
-        tier == .lark ||
-        title.localizedCaseInsensitiveContains("lark") ||
-        url.path.localizedCaseInsensitiveContains("lark") ||
-        url.path.localizedCaseInsensitiveContains("feishu")
+        tier == .lark
     }
 
     var isNodeModules: Bool {
-        tier == .advanced && (
-            url.lastPathComponent == "node_modules" ||
-            title.localizedCaseInsensitiveContains("node_modules")
-        )
+        tier == .advanced && url.lastPathComponent == "node_modules"
     }
 
     var isHighRiskRelease: Bool {
@@ -262,7 +256,7 @@ final class CenterModel: ObservableObject {
     @Published private(set) var isMoving = false
     @Published private(set) var progressPath = ""
     @Published private(set) var inspectedCount = 0
-    @Published private(set) var status = "尚未掃描 · 預設空選，絕不自動刪除"
+    @Published private(set) var status = "尚未掃描 · 預設空選"
     @Published private(set) var errorMessage: String?
     @Published private(set) var disk: DiskInfo?
     @Published private(set) var lastOutcome: CenterMoveOutcome?
@@ -349,11 +343,21 @@ final class CenterModel: ObservableObject {
         isAIFilterContext && aiKindFilter == .history && historyAgeDays > 0
     }
 
+    var activeFilterCount: Int {
+        var count = 0
+        if sourceFilter != nil { count += 1 }
+        if reasonFilter != .all { count += 1 }
+        if isAIFilterContext {
+            if aiToolFilter != nil { count += 1 }
+            if aiKindFilter != .all { count += 1 }
+            if isHistoryAgeFilterActive { count += 1 }
+        }
+        return count
+    }
+
     var hasActiveFilters: Bool {
         safetyFilter != nil ||
-        sourceFilter != nil ||
-        reasonFilter != .all ||
-        (isAIFilterContext && (aiToolFilter != nil || aiKindFilter != .all || isHistoryAgeFilterActive)) ||
+        activeFilterCount > 0 ||
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -557,7 +561,9 @@ final class CenterModel: ObservableObject {
     }
 
     var canExecuteMove: Bool {
-        guard !busy, preview != nil, !selectedItems.isEmpty else { return false }
+        guard section == .center, showReviewSheet, !busy, preview != nil, !selectedItems.isEmpty else {
+            return false
+        }
         guard allReviewItemsConfirmed else { return false }
         return !requiresExtraConfirmation || confirmedSensitiveConsent
     }
@@ -840,7 +846,7 @@ final class CenterModel: ObservableObject {
     // MARK: - Review & Move
 
     func openReview() {
-        guard !busy, preview != nil, !selectedItems.isEmpty else { return }
+        guard section == .center, !busy, preview != nil, !selectedItems.isEmpty else { return }
         clearReviewConfirmations()
         showReviewSheet = true
     }
@@ -851,11 +857,12 @@ final class CenterModel: ObservableObject {
     }
 
     func toggleReviewed(_ id: UUID) {
+        guard section == .center, showReviewSheet, !busy else { return }
         setReviewed(id, reviewed: !reviewedIDs.contains(id))
     }
 
     func setReviewed(_ id: UUID, reviewed: Bool) {
-        guard !busy else { return }
+        guard section == .center, showReviewSheet, !busy else { return }
         guard selectedReviewItems.contains(where: { $0.id == id }) else { return }
         if reviewed {
             reviewedIDs.insert(id)
