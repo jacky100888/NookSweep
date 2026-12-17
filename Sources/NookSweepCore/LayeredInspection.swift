@@ -31,6 +31,7 @@ func sweepData(_ url: URL, limit: Int = 8 << 20) throws -> Data {
 private func identity(_ path: String, _ info: stat, full: Bool = true) -> Data {
     var record = "\(path)\0\(info.st_dev):\(info.st_ino):\(info.st_mode):\(info.st_uid):\(info.st_gid):\(info.st_flags)"
     if full {
+        record += ":\(info.st_nlink):\(info.st_gen):\(info.st_blocks)"
         record += ":\(info.st_size):\(info.st_mtimespec.tv_sec):\(info.st_mtimespec.tv_nsec)"
         record += ":\(info.st_ctimespec.tv_sec):\(info.st_ctimespec.tv_nsec)"
     }
@@ -73,18 +74,40 @@ extension SweepPlan {
     }
 
     func inspect(git: SweepGit, progress: (Int) -> Void) throws -> Measurement {
+        try measureTree(git: git, finalPass: false, progress: progress)
+    }
+
+    // After the last process query, enumerate again instead of trusting the root
+    // mtime. Compare the same ordered identities, including nested directories.
+    // Avoid per-file resource lookups, archive parsing and package graph work.
+    func recheckAfterActivity(_ expected: Measurement, git: SweepGit) throws {
+        let latest = try measureTree(git: git, finalPass: true) { _ in }
+        guard latest == expected else {
+            throw CleanupError.refused("占用檢查期間目錄內容、檔案身分或權限已變更，請重新掃描")
+        }
+    }
+
+    private func measureTree(git: SweepGit, finalPass: Bool, progress: (Int) -> Void) throws -> Measurement {
         try applicationValidateAncestors(url)
         let parent = url.deletingLastPathComponent()
         let volume = try applicationStat(parent).st_dev
         guard access(parent.path, W_OK | X_OK) == 0 else { throw unsupported }
         let top = try applicationStat(url)
         let regular = [.release, .log, .update, .androidCache].contains(kind) ||
-            (kind == .maven && ["jar", "war", "ear"].contains(url.pathExtension))
+            (kind == .maven && (splitMaven ? url.pathExtension == "class" :
+                ["jar", "war", "ear"].contains(url.pathExtension)))
         guard applicationFileType(top) == (regular ? S_IFREG : S_IFDIR) else { throw unsupported }
-        if kind == .maven && !regular &&
+        if kind == .maven && !splitMaven && !regular &&
             !["classes", "test-classes", "maven-archiver", "maven-status", "surefire-reports",
               "failsafe-reports", "generated-sources", "generated-test-sources"].contains(url.lastPathComponent) {
             throw CleanupError.refused("非標準 Maven 產物，保留腳本與自訂輸出")
+        }
+        if splitMaven {
+            let name = url.lastPathComponent
+            guard !name.hasPrefix("."), !sweepExcluded(name), !sweepProtected(url),
+                  regular || name.wholeMatch(of: /[A-Za-z_$][A-Za-z0-9_$]*/) != nil else {
+                throw CleanupError.refused("非標準 Maven 套件，保留資源與自訂內容")
+            }
         }
         var digest = SHA256()
         var ancestor = parent
@@ -92,7 +115,7 @@ extension SweepPlan {
             digest.update(data: identity(ancestor.path, try applicationStat(ancestor), full: false))
             ancestor.deleteLastPathComponent()
         }
-        try git.verify(url, digest: &digest)
+        try git.verify(url, digest: &digest, reuseOnly: finalPass)
         try validateEntry(url, top)
         var markers = [Data]()
         for marker in guards {
@@ -101,8 +124,10 @@ extension SweepPlan {
             markers.append(stamp)
             digest.update(data: stamp)
         }
-        try validateContext()
-        try validateReview()
+        if !finalPass {
+            try validateContext()
+            try validateReview()
+        }
         var pending = [url]
         var bytes: Int64 = 0
         var count = 0
@@ -129,24 +154,29 @@ extension SweepPlan {
                 digest.update(data: Data((raw + "\0").utf8))
                 continue
             }
-            try validateEntry(current, info)
-            if kind == .maven, !regular, applicationFileType(info) == S_IFREG {
-                try validateMavenFile(current, info)
-            }
-            if kind == .modules, applicationFileType(info) == S_IFREG, !packageFileRecognized(current) {
-                throw CleanupError.refused("相依套件內有不明檔案，請先確認備份與重裝方式")
-            }
-            if kind == .iosCache, applicationFileType(info) == S_IFREG {
-                guard info.st_mode & 0o111 == 0,
-                      ["metallib", "metallibcache", "cache", "bin", "map", "icons"].contains(current.pathExtension)
-                else { throw CleanupError.refused("模擬器快取中含不明檔案") }
-            }
-            if kind == .archive { try verifyArchiveMember(current, info: info) }
-            let standardArchive = kind == .archive && (
-                (current.path == url.path && !sweepProtected(current.deletingPathExtension())) ||
-                current.lastPathComponent == "embedded.mobileprovision")
-            if (sweepProtected(current) && !standardArchive) || (kind == .modules && current.lastPathComponent.lowercased() == "data") {
-                throw CleanupError.refused("含受保護資料或自訂檔案（\(current.lastPathComponent)）")
+            if finalPass {
+                let type = applicationFileType(info)
+                guard type == S_IFDIR || (type == S_IFREG && info.st_nlink == 1) else { throw unsupported }
+            } else {
+                try validateEntry(current, info)
+                if kind == .maven, splitMaven || !regular, applicationFileType(info) == S_IFREG {
+                    try validateMavenFile(current, info)
+                }
+                if kind == .modules, applicationFileType(info) == S_IFREG, !packageFileRecognized(current) {
+                    throw CleanupError.refused("相依套件內有不明檔案，請先確認備份與重裝方式")
+                }
+                if kind == .iosCache, applicationFileType(info) == S_IFREG {
+                    guard info.st_mode & 0o111 == 0,
+                          ["metallib", "metallibcache", "cache", "bin", "map", "icons"].contains(current.pathExtension)
+                    else { throw CleanupError.refused("模擬器快取中含不明檔案") }
+                }
+                if kind == .archive { try verifyArchiveMember(current, info: info) }
+                let standardArchive = kind == .archive && (
+                    (current.path == url.path && !sweepProtected(current.deletingPathExtension())) ||
+                    current.lastPathComponent == "embedded.mobileprovision")
+                if (sweepProtected(current) && !standardArchive) || (kind == .modules && current.lastPathComponent.lowercased() == "data") {
+                    throw CleanupError.refused("含受保護資料或自訂檔案（\(current.lastPathComponent)）")
+                }
             }
             digest.update(data: identity(current.path, info))
             newest = max(newest, Date(timeIntervalSince1970: TimeInterval(info.st_mtimespec.tv_sec)))
@@ -159,6 +189,12 @@ extension SweepPlan {
                 if count.isMultiple(of: 128) { progress(count) }
             }
         }
+        if finalPass {
+            try git.revalidateInputs()
+            if kind == .update { try validateContext() }
+            if kind == .modules { try rejectOtherLockfiles() }
+            try validateReview()
+        }
         for (marker, initial) in zip(guards, markers) {
             try applicationValidateAncestors(marker)
             guard initial == identity(marker.path, try applicationStat(marker)) else { throw unsupported }
@@ -170,8 +206,7 @@ extension SweepPlan {
 }
 
 extension SweepPlan {
-    // Bound the last check to path depth and metadata. The expensive recursive
-    // comparison happens once, before refreshing the process/open-file snapshot.
+    // Last check immediately before trashing. No further recursive work or process launches.
     func pathStamp() throws -> Data {
         try applicationValidateAncestors(url)
         var digest = SHA256()

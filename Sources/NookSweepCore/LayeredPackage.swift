@@ -31,10 +31,7 @@ extension SweepPlan {
         guard let version = lock["lockfileVersion"] as? Int, [2, 3].contains(version),
               let packages = lock["packages"] as? [String: [String: Any]],
               let root = packages[""], manifest["workspaces"] == nil, root["workspaces"] == nil else { throw invalid }
-        let projectURL = url.deletingLastPathComponent()
-        for other in ["npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"] {
-            if try sweepStat(projectURL.appendingPathComponent(other)) != nil { throw invalid }
-        }
+        try rejectOtherLockfiles()
         for field in ["name", "version"] {
             if let value = root[field] {
                 guard let string = value as? String, manifest[field] as? String == string else { throw invalid }
@@ -133,4 +130,15 @@ func packageFileRecognized(_ file: URL) -> Bool {
         "notice", "contributing", "security", "funding", "code_of_conduct"].contains(stem),
        ["", "md", "markdown", "txt", "rst", "yml"].contains(file.pathExtension.lowercased()) { return true }
     return packageSourceExtensions.contains(file.pathExtension.lowercased())
+}
+
+extension SweepPlan {
+    func rejectOtherLockfiles() throws {
+        let projectURL = url.deletingLastPathComponent()
+        for other in ["npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"] {
+            if try sweepStat(projectURL.appendingPathComponent(other)) != nil {
+                throw CleanupError.refused("有其他套件鎖檔，無法確認重裝方式")
+            }
+        }
+    }
 }

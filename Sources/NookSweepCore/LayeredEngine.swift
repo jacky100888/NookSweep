@@ -96,6 +96,7 @@ struct SweepPlan {
     let title: String
     var project: URL? = nil
     var guards: [URL] = []
+    var splitMaven = false
 }
 
 private struct Ticket {
@@ -136,7 +137,8 @@ public actor LayeredEngine: LayeredCleaning {
         catch { snapshot = nil; catalog.warnings.append(error.localizedDescription) }
         var count = 0
         let git = SweepGit()
-        for plan in catalog.plans {
+        var pending = Array(catalog.plans.reversed())
+        while let plan = pending.popLast() {
             try Task.checkCancellation()
             progress(ScanProgress(path: plan.url.path, fileCount: count))
             var value: Measurement?
@@ -152,6 +154,10 @@ public actor LayeredEngine: LayeredCleaning {
             } catch is CancellationError { throw CancellationError() }
             catch { state = .blocked(error.localizedDescription) }
             try Task.checkCancellation()
+            if value == nil, snapshot != nil, let children = try plan.mavenChildren() {
+                pending.append(contentsOf: children.reversed())
+                continue
+            }
             let retained = value == nil && !plan.guidance.isEmpty ? retainedSize(plan.url, excluding: []) : nil
             let detail = state.reason.map { [$0, plan.guidance].filter { !$0.isEmpty }.joined(separator: " ") } ?? plan.explanation
             let item = SweepCandidate(url: plan.url, title: plan.title, tier: plan.kind.tier,
@@ -180,14 +186,15 @@ public actor LayeredEngine: LayeredCleaning {
                 try Task.checkCancellation()
                 guard try !activity().busy(plan) else { throw CleanupError.refused("程序或檔案使用中") }
                 let before = try plan.pathStamp()
-                let current = try plan.inspect(git: SweepGit()) { _ in }
+                let git = SweepGit()
+                let current = try plan.inspect(git: git) { _ in }
                 guard current == ticket.measurement, plan.state(current) == .eligible else {
                     throw CleanupError.refused("預覽後內容、權限或關聯資料已改變")
                 }
                 try Task.checkCancellation()
                 guard try !activity().busy(plan) else { throw CleanupError.refused("重驗期間程序或檔案已開始使用") }
                 try Task.checkCancellation()
-                try plan.validateReview()
+                try plan.recheckAfterActivity(current, git: git)
                 guard try plan.pathStamp() == before else { throw CleanupError.refused("重驗期間路徑或關聯檔案已變更") }
                 try Task.checkCancellation()
                 moved.append(TrashedItem(originalURL: plan.url, trashURL: try trashOperation(plan.url), bytes: current.bytes))

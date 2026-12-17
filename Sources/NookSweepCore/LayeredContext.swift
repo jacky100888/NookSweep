@@ -11,7 +11,7 @@ extension SweepPlan {
                   xml.contains("<project>") || xml.contains("<project ") || xml.contains("<project/>") else {
                 throw CleanupError.refused("無法確認 Maven 專案")
             }
-            if ["jar", "war", "ear"].contains(url.pathExtension) { try verifyArchive() }
+            if !splitMaven, ["jar", "war", "ear"].contains(url.pathExtension) { try verifyArchive() }
         case .release:
             guard !url.lastPathComponent.lowercased().contains("debug") else {
                 throw CleanupError.refused("非可辨識發佈封裝")
@@ -50,13 +50,17 @@ extension SweepPlan {
         let unknown = CleanupError.refused("含原始碼、腳本或無法辨認的 Maven 產物，已保留")
         guard info.st_mode & 0o111 == 0 else { throw unknown }
         let name = file.lastPathComponent
-        switch url.lastPathComponent {
+        switch splitMaven ? "classes" : url.lastPathComponent {
         case "classes", "test-classes":
             guard file.pathExtension == "class", info.st_size >= 10 else { throw unknown }
             let handle = try FileHandle(forReadingFrom: file)
             defer { try? handle.close() }
             guard let header = try handle.read(upToCount: 10), header.count == 10,
                   !header.starts(with: [35, 33]) else { throw unknown }
+            if splitMaven {
+                guard header.starts(with: [0xca, 0xfe, 0xba, 0xbe]), header[6] == 0, header[7] >= 45,
+                      header[8] != 0 || header[9] != 0 else { throw unknown }
+            }
         case "maven-status":
             guard ["inputFiles.lst", "createdFiles.lst"].contains(name) else { throw unknown }
         case "maven-archiver":
@@ -64,6 +68,25 @@ extension SweepPlan {
         case "surefire-reports", "failsafe-reports":
             guard name.hasPrefix("TEST-"), name.hasSuffix(".xml") else { throw unknown }
         default: throw unknown
+        }
+    }
+}
+
+extension SweepPlan {
+    // Keep the single candidate when the standard classes tree passes intact.
+    // Only split rejected trees, replacing (never retaining) the parent row.
+    func mavenChildren() throws -> [SweepPlan]? {
+        guard kind == .maven, splitMaven || ["classes", "test-classes"].contains(url.lastPathComponent),
+              !url.lastPathComponent.hasPrefix("."), !sweepExcluded(url.lastPathComponent), !sweepProtected(url),
+              let info = try? applicationStat(url), applicationFileType(info) == S_IFDIR,
+              info.st_uid == getuid(), let children = try? sweepChildren(url), !children.isEmpty,
+              !children.contains(where: { [".git", ".svn", ".hg"].contains($0.lastPathComponent.lowercased()) })
+        else { return nil }
+        if splitMaven, url.lastPathComponent.wholeMatch(of: /[A-Za-z_$][A-Za-z0-9_$]*/) == nil { return nil }
+        return try children.map { child in
+            try Task.checkCancellation()
+            return SweepPlan(url: child, kind: .maven, title: "Maven \(child.lastPathComponent)",
+                             project: project, guards: guards, splitMaven: true)
         }
     }
 }
