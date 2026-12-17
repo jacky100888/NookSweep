@@ -7,27 +7,22 @@ enum AppIcon {
             NSColor.black.setStroke()
             NSColor.black.setFill()
             let mark = NSBezierPath()
-            mark.move(to: NSPoint(x: 5, y: 6))
-            mark.line(to: NSPoint(x: 5, y: 15))
-            mark.line(to: NSPoint(x: 14, y: 3.8))
-            mark.line(to: NSPoint(x: 14, y: 15))
-            mark.lineWidth = 2.7
+            mark.move(to: NSPoint(x: 3.5, y: 3.5))
+            mark.line(to: NSPoint(x: 3.5, y: 12.2))
+            mark.curve(to: NSPoint(x: 6.3, y: 15), controlPoint1: NSPoint(x: 3.5, y: 14),
+                       controlPoint2: NSPoint(x: 4.5, y: 15))
+            mark.line(to: NSPoint(x: 14.2, y: 15))
+            mark.lineWidth = 2.2
             mark.lineCapStyle = .round
-            mark.lineJoinStyle = .round
             mark.stroke()
-            let broom = NSBezierPath()
-            broom.move(to: NSPoint(x: 3.8, y: 6.2))
-            broom.line(to: NSPoint(x: 6.2, y: 6.2))
-            broom.line(to: NSPoint(x: 7.7, y: 2))
-            broom.line(to: NSPoint(x: 2.3, y: 2))
-            broom.close()
-            broom.windingRule = .evenOdd
-            broom.move(to: NSPoint(x: 4.4, y: 2))
-            broom.line(to: NSPoint(x: 4.9, y: 4.8))
-            broom.line(to: NSPoint(x: 5.2, y: 4.8))
-            broom.line(to: NSPoint(x: 5.6, y: 2))
-            broom.close()
-            broom.fill()
+            let arc = NSBezierPath()
+            arc.move(to: NSPoint(x: 7, y: 11.4))
+            arc.curve(to: NSPoint(x: 15, y: 3.1), controlPoint1: NSPoint(x: 10.8, y: 10.5),
+                      controlPoint2: NSPoint(x: 14.1, y: 7))
+            arc.curve(to: NSPoint(x: 7, y: 11.4), controlPoint1: NSPoint(x: 11.2, y: 4.1),
+                      controlPoint2: NSPoint(x: 8.1, y: 7.8))
+            arc.close()
+            arc.fill()
             return true
         }
         image.isTemplate = true

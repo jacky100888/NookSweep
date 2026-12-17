@@ -3,88 +3,88 @@ import AppKit
 guard CommandLine.arguments.count == 2 else { fatalError("請提供 iconset 目錄") }
 let destination = URL(fileURLWithPath: CommandLine.arguments[1])
 
-func broomHead(small: Bool) -> NSBezierPath {
-    let head = NSBezierPath()
-    head.move(to: NSPoint(x: 321, y: 418))
-    head.line(to: NSPoint(x: 409, y: 418))
-    head.curve(to: NSPoint(x: 430, y: 365), controlPoint1: NSPoint(x: 416, y: 397),
-               controlPoint2: NSPoint(x: 418, y: 388))
-    head.line(to: NSPoint(x: 482, y: 263))
-    head.curve(to: NSPoint(x: 467, y: 235), controlPoint1: NSPoint(x: 491, y: 247),
-               controlPoint2: NSPoint(x: 482, y: 235))
-    head.line(to: NSPoint(x: 263, y: 235))
-    head.curve(to: NSPoint(x: 248, y: 263), controlPoint1: NSPoint(x: 248, y: 235),
-               controlPoint2: NSPoint(x: 240, y: 247))
-    head.line(to: NSPoint(x: 300, y: 365))
-    head.curve(to: NSPoint(x: 321, y: 418), controlPoint1: NSPoint(x: 312, y: 388),
-               controlPoint2: NSPoint(x: 314, y: 397))
-    head.close()
-    head.windingRule = .evenOdd
-    // 16 px 只留一道寬縫，避免刷毛細節縮成雜點。
-    let grooves: [[NSPoint]] = small
-        ? [[NSPoint(x: 350, y: 235), NSPoint(x: 355, y: 337),
-            NSPoint(x: 375, y: 337), NSPoint(x: 385, y: 235)]]
-        : [[NSPoint(x: 315, y: 235), NSPoint(x: 336, y: 350),
-            NSPoint(x: 351, y: 350), NSPoint(x: 340, y: 235)],
-           [NSPoint(x: 390, y: 235), NSPoint(x: 379, y: 350),
-            NSPoint(x: 394, y: 350), NSPoint(x: 415, y: 235)]]
-    for points in grooves {
-        head.move(to: points[0])
-        for point in points.dropFirst() { head.line(to: point) }
-        head.close()
-    }
-    return head
+// Nook Aperture. Optical weights and separation are adjusted at the final pixel size.
+func rgb(_ hex: Int, alpha: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+            blue: CGFloat(hex & 255) / 255, alpha: alpha)
 }
 
 func drawIcon(pixels: Int, context: NSGraphicsContext) {
     let scale = CGFloat(pixels) / 1024
+    let tiny = pixels == 16
+    let small = pixels <= 32
     context.cgContext.clear(CGRect(x: 0, y: 0, width: pixels, height: pixels))
     context.cgContext.scaleBy(x: scale, y: scale)
-    let face = NSBezierPath(roundedRect: NSRect(x: 80, y: 80, width: 864, height: 864),
-                            xRadius: 190, yRadius: 190)
+    let inset: CGFloat = tiny ? 64 : small ? 92 : 100
+    let radius: CGFloat = tiny ? 210 : small ? 192 : 185
+    let rect = NSRect(x: 0, y: 0, width: 1024, height: 1024).insetBy(dx: inset, dy: inset)
+    let face = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     face.addClip()
-    let gold = NSGradient(starting: NSColor(srgbRed: 0.91, green: 0.64, blue: 0.13, alpha: 1),
-                          ending: NSColor(srgbRed: 1, green: 0.83, blue: 0.39, alpha: 1))!
-    gold.draw(in: face, angle: 90)
+    let colors = pixels >= 128 ? [0x0D3844, 0x156774, 0x239EA2] :
+        (tiny ? [0x0F4D5C, 0x1B8289] : [0x0F4A58, 0x1E8B91])
+    NSGradient(colors: colors.map { rgb($0) })!.draw(in: face, angle: -52)
+    if pixels >= 128 {
+        let point = NSPoint(x: 720, y: 780)
+        NSGradient(starting: rgb(0x5FE3E0, alpha: 0.14), ending: rgb(0x5FE3E0, alpha: 0))!
+            .draw(fromCenter: point, radius: 0, toCenter: point, radius: 360, options: [])
+    }
     if pixels >= 64 {
-        NSColor.white.withAlphaComponent(0.24).setStroke()
-        let rim = NSBezierPath(roundedRect: NSRect(x: 82, y: 82, width: 860, height: 860),
-                               xRadius: 188, yRadius: 188)
-        rim.lineWidth = 2
+        NSColor.white.withAlphaComponent(0.22).setStroke()
+        let rim = NSBezierPath(roundedRect: rect.insetBy(dx: 2, dy: 2), xRadius: 183, yRadius: 183)
+        rim.lineWidth = 3
         rim.stroke()
     }
-
     NSGraphicsContext.saveGraphicsState()
     if pixels >= 128 {
         let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.14)
-        shadow.shadowOffset = NSSize(width: 0, height: -5 * scale)
-        shadow.shadowBlurRadius = 10 * scale
+        shadow.shadowColor = rgb(0x05242E, alpha: 0.28)
+        shadow.shadowOffset = NSSize(width: 0, height: -10 * scale)
+        shadow.shadowBlurRadius = 22 * scale
         shadow.set()
     }
-    let charcoal = NSColor(srgbRed: 0.14, green: 0.15, blue: 0.13, alpha: 1)
-    charcoal.setStroke()
-    charcoal.setFill()
-    let mark = NSBezierPath()
-    mark.move(to: NSPoint(x: 365, y: 405))
-    mark.line(to: NSPoint(x: 365, y: 735))
-    mark.line(to: NSPoint(x: 710, y: 300))
-    mark.line(to: NSPoint(x: 710, y: 735))
-    mark.lineWidth = pixels <= 32 ? 112 : 104
-    mark.lineCapStyle = .round
-    mark.lineJoinStyle = .round
-    mark.stroke()
-    broomHead(small: pixels <= 16).fill()
-    NSGraphicsContext.restoreGraphicsState()
+    NSColor.white.set()
+    let nook = NSBezierPath()
+    let x: CGFloat = tiny ? 256 : 286
+    let y: CGFloat = tiny ? 768 : 744
+    nook.move(to: NSPoint(x: x, y: tiny ? 246 : 278))
+    nook.line(to: NSPoint(x: x, y: y - 90))
+    nook.curve(to: NSPoint(x: x + 90, y: y), controlPoint1: NSPoint(x: x, y: y - 34),
+               controlPoint2: NSPoint(x: x + 34, y: y))
+    nook.line(to: NSPoint(x: tiny ? 670 : 582, y: y))
+    nook.lineWidth = tiny ? 118 : small ? 104 : pixels == 64 ? 100 : 92
+    nook.lineCapStyle = .round
+    nook.stroke()
 
-    if pixels >= 64 {
-        NSColor(srgbRed: 0.98, green: 0.78, blue: 0.32, alpha: 0.55).setStroke()
-        let collar = NSBezierPath()
-        collar.move(to: NSPoint(x: 324, y: 399))
-        collar.line(to: NSPoint(x: 406, y: 399))
-        collar.lineWidth = 5
-        collar.lineCapStyle = .round
-        collar.stroke()
+    let arc = NSBezierPath()
+    let tip = NSPoint(x: tiny ? 434 : 437, y: tiny ? 600 : 614)
+    let thickness: CGFloat = tiny ? 38 : small ? 18 : 0
+    arc.move(to: tip)
+    arc.curve(to: NSPoint(x: tiny ? 794 : 761, y: tiny ? 229 : 267),
+              controlPoint1: NSPoint(x: 574 + thickness, y: 563 + thickness),
+              controlPoint2: NSPoint(x: 706 + thickness, y: 440 + thickness))
+    arc.curve(to: tip, controlPoint1: NSPoint(x: 620 - thickness, y: 326 - thickness),
+              controlPoint2: NSPoint(x: 492 - thickness, y: 456 - thickness))
+    arc.close()
+    if small { arc.fill() } else {
+        NSGradient(starting: rgb(0xDDF6F4), ending: .white)!.draw(in: arc, angle: 135)
+    }
+    NSGraphicsContext.restoreGraphicsState()
+    if tiny { return }
+    rgb(0xF6C86E).setFill()
+    if pixels < 128 {
+        NSBezierPath(ovalIn: NSRect(x: 687, y: 699, width: 90, height: 90)).fill()
+    } else {
+        let star = NSBezierPath()
+        let center = NSPoint(x: 736, y: 744)
+        star.move(to: NSPoint(x: center.x, y: center.y + 73))
+        for (a, b) in [(1, 0), (0, -1), (-1, 0), (0, 1)] {
+            let dx = CGFloat(a), dy = CGFloat(b)
+            star.curve(to: NSPoint(x: center.x + dx * 73, y: center.y + dy * 73),
+                       controlPoint1: NSPoint(x: center.x + dx * 13 - dy * 24, y: center.y + dy * 13 + dx * 24),
+                       controlPoint2: NSPoint(x: center.x + dx * 24 - dy * 13, y: center.y + dy * 24 + dx * 13))
+        }
+        star.close()
+        star.fill()
     }
 }
 

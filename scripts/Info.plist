@@ -7,8 +7,8 @@
     <key>CFBundleName</key><string>NookSweep</string>
     <key>CFBundleDisplayName</key><string>NookSweep</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.10.0</string>
-    <key>CFBundleVersion</key><string>18</string>
+    <key>CFBundleShortVersionString</key><string>2.0.0</string>
+    <key>CFBundleVersion</key><string>19</string>
     <key>CFBundleIconFile</key><string>NookSweep</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
