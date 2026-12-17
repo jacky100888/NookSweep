@@ -25,8 +25,13 @@ extension CleanupEngine {
                 let root = try validatedRoot(for: url, knownEntry: entry)
                 guard categories == nil || categories?.contains(root.category) == true else { return }
                 guard root.category != .aiHistory || includeAIHistory || inventoryAIHistory else { return }
+                if reservedForLayered(url, category: root.category) {
+                    items.append(CleanupItem(url: url, category: root.category, bytes: 0, fileCount: 0,
+                        modified: .distantPast, state: .blocked("請到分層清理檢查個別項目"), fingerprint: ""))
+                    return
+                }
                 let base = totalFiles
-                let group = try measureGroup(url, relatedURLs: entry?.relatedURLs ?? []) {
+                let group = try measureGroup(url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI) {
                     progress(ScanProgress(path: url.path, fileCount: base + $0))
                 }
                 let value = group.total

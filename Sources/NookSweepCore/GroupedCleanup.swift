@@ -6,7 +6,8 @@ struct GroupMeasurement {
     let paths: [(url: URL, bytes: Int64)]
 }
 
-func measureGroup(_ url: URL, relatedURLs: [URL], progress: (Int) -> Void = { _ in }) throws -> GroupMeasurement {
+func measureGroup(_ url: URL, relatedURLs: [URL], protectGeneric: Bool = false,
+                  progress: (Int) -> Void = { _ in }) throws -> GroupMeasurement {
     let urls = [url] + relatedURLs.sorted { $0.path < $1.path }
     var digest = SHA256()
     var bytes: Int64 = 0
@@ -16,7 +17,7 @@ func measureGroup(_ url: URL, relatedURLs: [URL], progress: (Int) -> Void = { _ 
     var primaryFingerprint = ""
     for target in urls {
         let base = count
-        let result = try measure(target) { progress(base + $0) }
+        let result = try measure(target, protectGeneric: protectGeneric) { progress(base + $0) }
         if paths.isEmpty { primaryFingerprint = result.fingerprint }
         digest.update(data: Data("\(target.standardizedFileURL.path)\u{0}\(result.fingerprint)".utf8))
         bytes += result.bytes

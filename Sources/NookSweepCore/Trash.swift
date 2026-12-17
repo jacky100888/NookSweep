@@ -13,7 +13,8 @@ extension CleanupEngine {
                 try Task.checkCancellation()
                 let entry = try catalogEntry(for: item.url, manualWorktreeReview: manualWorktreeReview)
                 let root = try validatedRoot(for: item.url, knownEntry: entry)
-                guard item.isEligible, item.category == root.category else {
+                guard item.isEligible, item.category == root.category,
+                      !reservedForLayered(item.url, category: root.category) else {
                     throw CleanupError.refused("項目不符合清理規則，請重新掃描")
                 }
                 guard !item.isAIHistory || allowAIHistory else {
@@ -27,7 +28,7 @@ extension CleanupEngine {
                         Set((entry?.relatedURLs ?? []).map { $0.standardizedFileURL.path }) else {
                     throw CleanupError.refused("資料類型、使用版本或關聯內容已改變，請重新掃描")
                 }
-                let current = try measureGroup(item.url, relatedURLs: entry?.relatedURLs ?? [])
+                let current = try measureGroup(item.url, relatedURLs: entry?.relatedURLs ?? [], protectGeneric: !root.category.isAI)
                 guard current.total.fingerprint == item.fingerprint else {
                     throw CleanupError.refused("掃描後內容已改變，請重新掃描")
                 }

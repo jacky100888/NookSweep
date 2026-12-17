@@ -8,7 +8,7 @@ struct Measurement: Equatable {
     let fingerprint: String
 }
 
-func measure(_ url: URL, progress: (Int) -> Void = { _ in }) throws -> Measurement {
+func measure(_ url: URL, protectGeneric: Bool = false, progress: (Int) -> Void = { _ in }) throws -> Measurement {
     let manager = FileManager.default
     var pending = [url]
     var bytes: Int64 = 0
@@ -22,6 +22,9 @@ func measure(_ url: URL, progress: (Int) -> Void = { _ in }) throws -> Measureme
     ]
     while var current = pending.popLast() {
         try Task.checkCancellation()
+        if protectGeneric, sweepProtected(current) {
+            throw CleanupError.refused("包含受保護資料，無法整包清理")
+        }
         // URL 可能保留上次掃描的中繼資料，重新驗證前必須清除快取。
         current.removeAllCachedResourceValues()
         let values = try current.resourceValues(forKeys: keys)

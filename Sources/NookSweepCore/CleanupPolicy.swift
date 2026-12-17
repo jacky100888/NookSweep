@@ -39,10 +39,22 @@ extension CleanupEngine {
         return root
     }
 
+    func reservedForLayered(_ url: URL, category: CleanupCategory) -> Bool {
+        let name = url.lastPathComponent.lowercased()
+        return category == .developer || ([.caches, .logs].contains(category) && (
+            ["google", "chrome", "jetbrains", "intellij", "lark", "feishu", "gradle", "xcode", "deriveddata",
+             "codegraph", "coresimulator"].contains(where: name.contains) ||
+            ["npm", "pip", "uv", "node_modules", "android", "yarn", "pnpm"].contains(name)
+        ))
+    }
+
     func state(for url: URL, category: CleanupCategory, bytes: Int64, modified: Date,
                runningBundleIDs: Set<String>, runningAITools: Set<String> = [],
                knownEntry: AICatalogEntry? = nil, manualWorktreeReview: Bool = false) throws -> ItemState {
         let name = url.lastPathComponent.lowercased()
+        if reservedForLayered(url, category: category) {
+            return .blocked("此位置受分層清理保護，請到分層清理檢查個別項目")
+        }
         let entry = try knownEntry ?? catalogEntry(for: url, manualWorktreeReview: manualWorktreeReview)
         if let reason = entry?.preservationReason { return .blocked(reason) }
         if let tool = entry?.metadata.toolID ?? aiToolIdentifier(for: url) {

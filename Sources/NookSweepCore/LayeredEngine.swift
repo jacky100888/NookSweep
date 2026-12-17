@@ -1,0 +1,194 @@
+import Foundation
+
+struct SweepActivity: Sendable {
+    var processes: Set<String> = []
+    var openPaths: Set<String> = []
+
+    static func current() throws -> Self {
+        let names = try sweepCommand("/bin/ps", ["-ax", "-o", "comm="])
+        let files = try sweepCommand("/usr/sbin/lsof", ["-nP", "-F0n"], environment: ["LC_ALL": "en_US.UTF-8"])
+        guard !names.isEmpty, files.starts(with: "p"), files.contains("\0n/") else {
+            throw CleanupError.refused("無法確認執行中程序或開啟的檔案")
+        }
+        return Self(processes: Set(names.split(separator: "\n").map { $0.lowercased() }),
+                    openPaths: Set(files.split(separator: "\0").compactMap {
+                        $0.hasPrefix("n/") ? String($0.dropFirst()).lowercased() : nil
+                    }))
+    }
+
+    func busy(_ plan: SweepPlan) -> Bool {
+        let patterns = plan.kind.processes
+        if processes.contains(where: { command in
+            let executable = (command as NSString).lastPathComponent.lowercased()
+            return patterns.contains { executable == $0 || executable.hasPrefix($0 + " ") ||
+                command.lowercased().contains("/" + $0 + ".app/") }
+        }) { return true }
+        func key(_ raw: String) -> String {
+            let path = raw.lowercased()
+            return path.hasPrefix("/private/var/") || path.hasPrefix("/private/tmp/") ? String(path.dropFirst(8)) : path
+        }
+        let root = key(plan.url.path)
+        let project = plan.project.map { key($0.path) }
+        return openPaths.contains {
+            let path = key($0)
+            return path == root || path.hasPrefix(root + "/") ||
+                (project.map { path == $0 || path.hasPrefix($0 + "/") } ?? false)
+        }
+    }
+}
+
+// Fixed system executables only, no shell, inherited search paths or workspace environment.
+func sweepCommand(_ executable: String, _ arguments: [String], directory: URL = URL(fileURLWithPath: "/"),
+                  environment: [String: String] = [:]) throws -> String {
+    try Task.checkCancellation()
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: executable)
+    task.arguments = arguments
+    task.currentDirectoryURL = directory
+    task.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL": "C"].merging(environment) { _, new in new }
+    let pipe = Pipe()
+    task.standardOutput = pipe
+    task.standardError = pipe
+    task.standardInput = FileHandle.nullDevice
+    try task.run()
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    task.waitUntilExit()
+    try Task.checkCancellation()
+    guard task.terminationStatus == 0, let result = String(data: data, encoding: .utf8),
+          !result.contains("lsof:"), !result.contains("warning: "), !result.contains("fatal: ") else {
+        throw CleanupError.refused("無法完整檢查 \(executable)，已保留")
+    }
+    return result
+}
+
+enum SweepKind {
+    case chrome, idea, derived, gradle, npm, pip, uv, maven, modules, larkCache, log, update, release
+    var tier: SweepTier {
+        switch self {
+        case .modules: .advanced
+        case .larkCache, .log, .update: .lark
+        case .release: .review
+        default: .priority
+        }
+    }
+    var processes: [String] {
+        switch self {
+        case .chrome: ["google chrome", "chrome", "chromium"]
+        case .idea: ["idea", "intellij idea", "idea64", "fsnotifier"]
+        case .derived: ["xcode", "xcodebuild", "swift-build", "swift-frontend", "xcbuildservice"]
+        case .gradle: ["gradle", "gradlew", "java", "android studio"]
+        case .npm: ["npm", "npx", "pnpm", "yarn"]
+        case .pip: ["pip", "pip3"]
+        case .uv: ["uv", "uvx"]
+        case .maven: ["mvn", "mvnw", "java"]
+        case .modules: ["npm", "npx", "pnpm", "yarn", "bun"]
+        case .larkCache, .log, .update: ["lark", "larksuite", "larkinternational", "feishu", "darwin-updater"]
+        case .release: ["xcode", "xcodebuild", "java", "gradle", "android studio", "fastlane"]
+        }
+    }
+}
+
+struct SweepPlan {
+    let url: URL
+    let kind: SweepKind
+    let title: String
+    var project: URL? = nil
+    var guards: [URL] = []
+}
+
+private struct Ticket {
+    let plan: SweepPlan
+    let measurement: Measurement
+}
+
+public actor LayeredEngine: LayeredCleaning {
+    private let home: URL
+    private let applications: URL
+    private let activity: @Sendable () throws -> SweepActivity
+    private let trashOperation: @Sendable (URL) throws -> URL
+    private var tickets: [UUID: Ticket] = [:]
+
+    public init() {
+        self.init(home: FileManager.default.homeDirectoryForCurrentUser,
+                  applications: URL(fileURLWithPath: "/Applications"),
+                  activity: SweepActivity.current, trashOperation: systemTrash)
+    }
+
+    init(home: URL, applications: URL? = nil, activity: @escaping @Sendable () throws -> SweepActivity,
+         trashOperation: @escaping @Sendable (URL) throws -> URL) {
+        self.home = home
+        self.applications = applications ?? home.appendingPathComponent("Applications")
+        self.activity = activity
+        self.trashOperation = trashOperation
+    }
+
+    public func preview(scope: SweepScope, progress: @Sendable (ScanProgress) -> Void = { _ in }) throws -> SweepPreview {
+        tickets.removeAll()
+        try Task.checkCancellation()
+        let catalog = SweepCatalog(home: home, applications: applications)
+        try catalog.collect(scope, progress: progress)
+        var items = catalog.preserved
+        var next: [UUID: Ticket] = [:]
+        let snapshot: SweepActivity?
+        do { snapshot = try activity() }
+        catch { snapshot = nil; catalog.warnings.append(error.localizedDescription) }
+        var count = 0
+        let git = SweepGit()
+        for plan in catalog.plans {
+            try Task.checkCancellation()
+            progress(ScanProgress(path: plan.url.path, fileCount: count))
+            var value: Measurement?
+            let state: ItemState
+            do {
+                guard let snapshot else { throw CleanupError.refused("無法確認程序與開檔狀態") }
+                let result = try plan.inspect(git: git) {
+                    progress(ScanProgress(path: plan.url.path, fileCount: count + $0))
+                }
+                value = result
+                count += result.fileCount
+                state = snapshot.busy(plan) ? .running : plan.state(result)
+            } catch is CancellationError { throw CancellationError() }
+            catch { state = .blocked(error.localizedDescription) }
+            let item = SweepCandidate(url: plan.url, title: plan.title, tier: plan.kind.tier,
+                bytes: value?.bytes, state: state, detail: state.reason ?? plan.explanation)
+            if item.isEligible, let value { next[item.id] = Ticket(plan: plan, measurement: value) }
+            items.append(item)
+        }
+        try Task.checkCancellation()
+        tickets = next
+        return SweepPreview(items: items.sorted { ($0.bytes ?? 0) > ($1.bytes ?? 0) }, warnings: catalog.warnings)
+    }
+
+    public func move(ids: Set<UUID>, confirmedReview: Bool) -> CleanupReport {
+        let selected = ids.compactMap { tickets[$0] }.sorted { $0.plan.url.path < $1.plan.url.path }
+        tickets.removeAll()
+        guard let tier = selected.first?.plan.kind.tier, selected.count == ids.count,
+              selected.allSatisfy({ $0.plan.kind.tier == tier }), tier != .review || confirmedReview,
+              !sweepOverlap(selected.map(\.plan.url)) else {
+            return CleanupReport(moved: [], failures: ["選取已失效、跨層、路徑重疊或尚未覆核，請重新掃描"])
+        }
+        var moved: [TrashedItem] = []
+        var failures: [String] = []
+        for ticket in selected {
+            let plan = ticket.plan
+            do {
+                try Task.checkCancellation()
+                guard try !activity().busy(plan) else { throw CleanupError.refused("程序或檔案使用中") }
+                let current = try plan.inspect(git: SweepGit()) { _ in }
+                guard current == ticket.measurement, plan.state(current) == .eligible else {
+                    throw CleanupError.refused("預覽後內容、權限或關聯資料已改變")
+                }
+                try Task.checkCancellation()
+                try applicationValidateAncestors(plan.url)
+                moved.append(TrashedItem(originalURL: plan.url, trashURL: try trashOperation(plan.url), bytes: current.bytes))
+            } catch { failures.append("\(plan.url.path) — \(error.localizedDescription)") }
+        }
+        return CleanupReport(moved: moved, failures: failures)
+    }
+}
+
+func sweepOverlap(_ urls: [URL]) -> Bool {
+    let paths = urls.map { $0.standardizedFileURL.pathComponents.map { $0.lowercased() } }
+        .sorted { $0.lexicographicallyPrecedes($1) }
+    return zip(paths, paths.dropFirst()).contains { $1.starts(with: $0) }
+}
