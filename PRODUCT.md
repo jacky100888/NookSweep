@@ -8,7 +8,7 @@ product
 
 macOS 14 以上的原生桌面工具，用來查看系統狀態，並預覽、選取與整理可清理的本機資料。
 
-本版為 1.9.0（build 17）。
+本版為 1.10.0（build 18）。
 
 以單一 Universal2 App ZIP 同時提供 `arm64` 與 `x86_64`，支援 Apple Silicon（M 系列）與 Intel Mac，兩種架構最低皆為 macOS 14。建置預設分別指定兩種架構的 `--triple`，再以 `lipo` 合併並逐一驗證架構，使用 ad hoc 簽署及全架構驗簽。
 
