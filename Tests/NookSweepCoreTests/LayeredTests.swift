@@ -39,6 +39,13 @@ private extension Fixture {
         try age(url)
     }
 
+    func compiledClass() throws {
+        let file = try write("work/app/target/classes/App.class")
+        try Data([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 61, 0, 4, 0, 0]).write(to: file)
+        try age(file)
+        try age(file.deletingLastPathComponent())
+    }
+
     func package() throws {
         try write("work/app/package.json", #"{"name":"sample","dependencies":{"tool":"1.0.0"}}"#)
         try write("work/app/package-lock.json", """
@@ -102,7 +109,7 @@ private let chrome = "Library/Caches/Google/Chrome/Default/Code Cache"
     try f.write("work/app/target/build.sh")
     try f.write("work/app/target/benchmark.jar")
     try f.write("work/app/target/tracked.jar")
-    try f.cache("work/app/target/classes")
+    try f.compiledClass()
     let project = f.path("work/app")
     try WorktreeFixture.git(["init"], at: project)
     try WorktreeFixture.git(["add", "target/tracked.jar"], at: project)
@@ -262,7 +269,7 @@ private let chrome = "Library/Caches/Google/Chrome/Default/Code Cache"
     defer { try? f.dispose() }
     try f.write("work/app/pom.xml", "<project/>")
     try f.write("work/app/target/tracked.jar")
-    try f.cache("work/app/target/classes")
+    try f.compiledClass()
     let dir = f.path("work/app")
     try WorktreeFixture.git(["init"], at: dir)
     try WorktreeFixture.git(["add", "target/tracked.jar", "pom.xml"], at: dir)
@@ -363,4 +370,251 @@ private let chrome = "Library/Caches/Google/Chrome/Default/Code Cache"
     let result = await engine.move(ids: Set(items.map(\.id)), confirmedReview: true)
     #expect(result.moved.count == 2)
     #expect(FileManager.default.fileExists(atPath: f.path("work/app/nested/build/outputs/bundle/release/app.aab").path))
+}
+
+private let archivePath = "Library/Developer/Xcode/Archives/2025-01-04/Example.xcarchive"
+private let simPath = "Library/Developer/CoreSimulator/Devices/00000000-1234-4567-8901-000000000000"
+private let avdPath = ".android/avd/Example.avd"
+private let metalPath = simPath + "/data/Library/Caches/com.apple.Metal"
+
+private extension Fixture {
+    func reviewUnits() throws -> SweepScope {
+        var scope = SweepScope()
+        scope.archives = true
+        scope.iosDevices = true
+        scope.androidDevices = true
+        let app = archivePath + "/Products/Applications/Example.app"
+        let date = Date(timeIntervalSinceNow: -60 * 86400)
+        let metadata: [String: Any] = ["ArchiveVersion": 2, "CreationDate": date,
+            "ApplicationProperties": ["ApplicationPath": "Applications/Example.app", "CFBundleIdentifier": "org.example.test"]]
+        let plist = try write(archivePath + "/Info.plist")
+        try PropertyListSerialization.data(fromPropertyList: metadata, format: .xml, options: 0).write(to: plist)
+        try age(plist)
+        try write(app + "/Info.plist", """
+        { CFBundleIdentifier = "org.example.test"; CFBundleExecutable = Example; CFBundlePackageType = APPL; }
+        """)
+        let executable = try write(app + "/Example")
+        try Data([0xcf, 0xfa, 0xed, 0xfe] + Array(repeating: 0, count: 64)).write(to: executable)
+        try age(executable)
+        for path in [app, archivePath + "/Products/Applications", archivePath + "/Products", archivePath] {
+            try age(self.path(path))
+        }
+        try deviceState(1)
+        try write(metalPath + "/shader.metallib")
+        try age(path(metalPath))
+        try write(simPath + "/data/Documents/personal.txt")
+        try write(avdPath + "/config.ini", "AvdId=Example\nimage.sysdir.1=system-images/android-35/default/arm64-v8a/")
+        try write(avdPath + "/userdata-qemu.img")
+        let disk = try write(avdPath + "/cache.img")
+        var data = Data(repeating: 0, count: 8192)
+        data[1080] = 0x53
+        data[1081] = 0xef
+        data[1082] = 1
+        data.replaceSubrange(1144..<1149, with: "cache".utf8)
+        try data.write(to: disk)
+        try age(disk)
+        return scope
+    }
+
+    func deviceState(_ state: Int) throws {
+        let fields: [String: Any] = ["UDID": path(simPath).lastPathComponent, "state": state,
+                                      "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-18-0"]
+        let file = try write(simPath + "/device.plist")
+        try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0).write(to: file)
+    }
+}
+
+@Test func layeredReviewOnlyMovesExplicitUnits() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    let scope = try f.reviewUnits()
+    let engine = f.layered
+    let items = try await engine.preview(scope: scope).items
+    #expect(items.count == 5)
+    #expect(items.allSatisfy { $0.tier == .review && ($0.bytes ?? 0) > 0 })
+    let approved = items.filter(\.isEligible)
+    #expect(Set(approved.map(\.url.lastPathComponent)) == ["Example.xcarchive", "com.apple.Metal", "cache.img"])
+    #expect(approved.allSatisfy { !$0.recommended && !$0.detail.isEmpty })
+    let retained = items.filter { !$0.isEligible }
+    for item in retained {
+        let child = try #require(approved.first { $0.url.path.hasPrefix(item.url.path + "/") })
+        #expect((item.bytes ?? 0) + (child.bytes ?? 0) == retainedSize(item.url, excluding: []))
+    }
+    #expect(await engine.move(ids: Set(approved.map(\.id)), confirmedReview: false).moved.isEmpty)
+    let second = try await engine.preview(scope: scope)
+    let report = await engine.move(ids: Set(second.items.filter(\.isEligible).map(\.id)), confirmedReview: true)
+    #expect(report.moved.count == 3, "\(report.failures)")
+    for file in [simPath + "/device.plist", simPath + "/data/Documents/personal.txt",
+                 avdPath + "/config.ini", avdPath + "/userdata-qemu.img"] {
+        #expect(FileManager.default.fileExists(atPath: f.path(file).path))
+    }
+}
+
+@Test func layeredReviewRevalidatesStateAndRejectsSecrets() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    let scope = try f.reviewUnits()
+    let engine = f.layered
+    let selected = try await engine.preview(scope: scope).items.filter(\.isEligible)
+    #expect(selected.count == 3)
+    try f.deviceState(3)
+    try f.write(avdPath + "/snapshots/default_boot/ram.img")
+    try f.write(archivePath + "/Products/Applications/Example.app/sign.p12")
+    try f.age(f.path(archivePath + "/Products/Applications/Example.app"))
+    let result = await engine.move(ids: Set(selected.map(\.id)), confirmedReview: true)
+    #expect(result.moved.isEmpty)
+    #expect(result.failures.count == 3)
+    let blocked = try await engine.preview(scope: scope).items
+    #expect(blocked.allSatisfy { !$0.isEligible && ($0.bytes ?? 0) > 0 })
+}
+
+@Test func layeredReviewRejectsUnknownDeviceAndBackup() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    let scope = try f.reviewUnits()
+    try f.write(simPath + "/device.plist", "{}")
+    try f.write(avdPath + "/hardware-qemu.ini.lock")
+    try f.write(archivePath + "/pictures/note.jpg")
+    try f.age(f.path(archivePath + "/pictures"))
+    try f.age(f.path(archivePath))
+    #expect(try await f.layered.preview(scope: scope).items.allSatisfy { !$0.isEligible })
+}
+
+@Test func layeredReviewDetectsActiveDevices() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    let scope = try f.reviewUnits()
+    let activity = SweepActivity(processes: ["Simulator", "qemu-system-aarch64"],
+                                 openPaths: [f.path(archivePath + "/Info.plist").path])
+    let engine = LayeredEngine(home: f.home, activity: { activity }, trashOperation: { $0 })
+    let items = try await engine.preview(scope: scope).items
+    #expect(items.filter { $0.state == .running }.count == 3)
+}
+
+@Test func layeredActivityRefreshAfterInspection() async throws {
+    for replace in [true, false] {
+        let f = try Fixture()
+        defer { try? f.dispose() }
+        let dir = try f.cache(chrome)
+        let engine = LayeredEngine(home: f.home, activity: {
+            let fm = FileManager.default
+            if !fm.fileExists(atPath: f.path("previewed").path) {
+                try f.write("previewed")
+            } else if !fm.fileExists(atPath: f.path("inspecting").path) {
+                try f.write("inspecting")
+            } else if replace {
+                try fm.moveItem(at: dir, to: f.path("saved"))
+                try f.cache(chrome)
+            } else {
+                return .init(openPaths: [dir.appendingPathComponent("payload").path])
+            }
+            return .init()
+        }, trashOperation: { $0 })
+        let items = try await engine.preview(scope: .init()).items.filter(\.isEligible)
+        #expect(items.count == 1)
+        #expect(await engine.move(ids: Set(items.map(\.id)), confirmedReview: false).moved.isEmpty)
+    }
+}
+
+@Test func layeredMavenUnknownOutputsRemain() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    try f.write("work/app/pom.xml", "<project/>")
+    for path in ["classes/build", "test-classes/run.sh", "generated-sources/Manual.kt",
+                 "generated-test-sources/personal.jpg", "fake.jar", "fake.war", "fake.ear"] {
+        let url = try f.write("work/app/target/" + path, "#!/bin/sh\nexit 0")
+        try f.age(url.deletingLastPathComponent())
+    }
+    let items = try await f.layered.preview(scope: f.scope).items
+    #expect(items.count == 7)
+    #expect(items.allSatisfy { !$0.isEligible })
+}
+
+@Test func layeredVersionRanges() {
+    for (spec, version) in [("^1.2.0", "1.9.9"), ("~1.2.0", "1.2.7"), ("^0.4.1", "0.4.8"),
+                            ("^0.0.4", "0.0.4"), ("1.2.3", "1.2.3")] {
+        #expect(sweepSatisfies(spec, version))
+    }
+    for (spec, version) in [("^1.2.0", "2.0.0"), ("~1.2.0", "1.3.0"), ("^0.4.1", "0.5.0"),
+                            ("^0.0.4", "0.0.5"), ("1.2.3", "1.2.4"), ("*", "1.2.3"),
+                            ("^1.2.0", "1.1.9"), ("~1.2.0", "1.2.1-beta"), ("latest", "1.2.0")] {
+        #expect(!sweepSatisfies(spec, version))
+    }
+}
+
+@Test func layeredMissingInstallAndUnboundPackage() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    try f.package()
+    let engine = f.layered
+    let dependencies = #"{"dependencies":{"tool":"^1.0.0","missing":"~1.1.0"}}"#
+    try f.write("work/app/package.json", dependencies)
+    try f.write("work/app/package-lock.json", """
+    {"lockfileVersion":3,"packages":{"":\(dependencies),"node_modules/tool":{"version":"1.0.0"},"node_modules/missing":{"version":"1.1.1"}}}
+    """)
+    #expect(try await engine.preview(scope: f.scope).items.allSatisfy { !$0.isEligible })
+    try f.write("work/app/node_modules/missing/package.json", #"{"name":"missing","version":"1.1.1"}"#)
+    try f.age(f.path("work/app/node_modules/missing"))
+    try f.age(f.path("work/app/node_modules"))
+    #expect(try await engine.preview(scope: f.scope).items.filter(\.isEligible).count == 1)
+    try f.package()
+    #expect(try await engine.preview(scope: f.scope).items.allSatisfy { !$0.isEligible })
+}
+
+@Test func layeredUnknownModuleContentsArePreserved() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    try f.package()
+    try f.write("work/app/node_modules/tool/customer-export.csv")
+    try f.age(f.path("work/app/node_modules/tool"))
+    #expect(try await f.layered.preview(scope: f.scope).items.allSatisfy { !$0.isEligible })
+}
+
+@Test func layeredUnverifiedDeviceCacheAndMismatchedApp() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    let scope = try f.reviewUnits()
+    try f.write(archivePath + "/Products/Applications/Example.app/Info.plist",
+                "{ CFBundleIdentifier = other; CFBundlePackageType = APPL; CFBundleExecutable = Example; }")
+    try f.write(metalPath + "/family-photo.jpg")
+    try f.age(f.path(metalPath))
+    try f.write(avdPath + "/cache.img", "not an ext4 image")
+    let result = try await f.layered.preview(scope: scope)
+    #expect(result.items.allSatisfy { !$0.isEligible })
+}
+
+@Test func layeredArchiveAndDeviceSwitchesDoNotImplyEachOther() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    _ = try f.reviewUnits()
+    for i in 0..<3 {
+        var scope = SweepScope()
+        scope.archives = i == 0
+        scope.iosDevices = i == 1
+        scope.androidDevices = i == 2
+        let names = try await f.layered.preview(scope: scope).items.filter(\.isEligible).map(\.url.lastPathComponent)
+        #expect(names == [["Example.xcarchive", "com.apple.Metal", "cache.img"][i]])
+    }
+}
+
+@Test func layeredMavenRecognizesOnlyMatchingArchiveLayouts() async throws {
+    let f = try Fixture()
+    defer { try? f.dispose() }
+    try f.write("work/app/pom.xml", "<project/>")
+    try f.archive("work/app/target/app.jar",
+                  "UEsDBBQAAAAAAF0Akl1eooHOCgAAAAoAAAARAAAAZXhhbXBsZS9BcHAuY2xhc3PK/rq+AAAAPQAEUEsBAhQDFAAAAAAAXQCSXV6igc4KAAAACgAAABEAAAAAAAAAAAAAAIABAAAAAGV4YW1wbGUvQXBwLmNsYXNzUEsFBgAAAAABAAEAPwAAADkAAAAAAA==")
+    try f.archive("work/app/target/app.war",
+                  "UEsDBBQAAAAAAF0Akl3uQOUFBwAAAAcAAAAPAAAAV0VCLUlORi93ZWIueG1sZml4dHVyZVBLAQIUAxQAAAAAAF0Akl3uQOUFBwAAAAcAAAAPAAAAAAAAAAAAAACAAQAAAABXRUItSU5GL3dlYi54bWxQSwUGAAAAAAEAAQA9AAAANAAAAAAA")
+    try f.archive("work/app/target/app.ear",
+                  "UEsDBBQAAAAAAF0Akl3uQOUFBwAAAAcAAAAYAAAATUVUQS1JTkYvYXBwbGljYXRpb24ueG1sZml4dHVyZVBLAQIUAxQAAAAAAF0Akl3uQOUFBwAAAAcAAAAYAAAAAAAAAAAAAACAAQAAAABNRVRBLUlORi9hcHBsaWNhdGlvbi54bWxQSwUGAAAAAAEAAQBGAAAAPQAAAAAA")
+    try f.archive("work/app/target/documents.jar",
+                  "UEsDBBQAAAAAAF0Akl3uQOUFBwAAAAcAAAAQAAAAZXhhbXBsZS9ub3RlLnR4dGZpeHR1cmVQSwECFAMUAAAAAABdAJJd7kDlBQcAAAAHAAAAEAAAAAAAAAAAAAAAgAEAAAAAZXhhbXBsZS9ub3RlLnR4dFBLBQYAAAAAAQABAD4AAAA1AAAAAAA=")
+    try f.archive("work/app/target/renamed.war",
+                  "UEsDBBQAAAAAAF0Akl1eooHOCgAAAAoAAAARAAAAZXhhbXBsZS9BcHAuY2xhc3PK/rq+AAAAPQAEUEsBAhQDFAAAAAAAXQCSXV6igc4KAAAACgAAABEAAAAAAAAAAAAAAIABAAAAAGV4YW1wbGUvQXBwLmNsYXNzUEsFBgAAAAABAAEAPwAAADkAAAAAAA==")
+    let engine = f.layered
+    let preview = try await engine.preview(scope: f.scope)
+    let items = preview.items.filter(\.isEligible)
+    #expect(items.map(\.url.lastPathComponent).sorted() == ["app.ear", "app.jar", "app.war"])
+    let result = await engine.move(ids: Set(items.map(\.id)), confirmedReview: false)
+    #expect(result.moved.count == 3)
 }

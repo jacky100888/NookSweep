@@ -62,12 +62,12 @@ func sweepCommand(_ executable: String, _ arguments: [String], directory: URL = 
 }
 
 enum SweepKind {
-    case chrome, idea, derived, gradle, npm, pip, uv, maven, modules, larkCache, log, update, release
+    case chrome, idea, derived, gradle, npm, pip, uv, maven, modules, larkCache, log, update, release, archive, iosCache, androidCache
     var tier: SweepTier {
         switch self {
         case .modules: .advanced
         case .larkCache, .log, .update: .lark
-        case .release: .review
+        case .release, .archive, .iosCache, .androidCache: .review
         default: .priority
         }
     }
@@ -83,7 +83,9 @@ enum SweepKind {
         case .maven: ["mvn", "mvnw", "java"]
         case .modules: ["npm", "npx", "pnpm", "yarn", "bun"]
         case .larkCache, .log, .update: ["lark", "larksuite", "larkinternational", "feishu", "darwin-updater"]
-        case .release: ["xcode", "xcodebuild", "java", "gradle", "android studio", "fastlane"]
+        case .iosCache: ["simulator", "simulatortrampoline", "launchd_sim", "simctl", "xcode"]
+        case .androidCache: ["emulator", "qemu-system-aarch64", "qemu-system-x86_64", "android studio"]
+        case .release, .archive: ["xcode", "xcodebuild", "java", "gradle", "android studio", "fastlane"]
         }
     }
 }
@@ -149,8 +151,11 @@ public actor LayeredEngine: LayeredCleaning {
                 state = snapshot.busy(plan) ? .running : plan.state(result)
             } catch is CancellationError { throw CancellationError() }
             catch { state = .blocked(error.localizedDescription) }
+            try Task.checkCancellation()
+            let retained = value == nil && !plan.guidance.isEmpty ? retainedSize(plan.url, excluding: []) : nil
+            let detail = state.reason.map { [$0, plan.guidance].filter { !$0.isEmpty }.joined(separator: " ") } ?? plan.explanation
             let item = SweepCandidate(url: plan.url, title: plan.title, tier: plan.kind.tier,
-                bytes: value?.bytes, state: state, detail: state.reason ?? plan.explanation)
+                bytes: value?.bytes ?? retained, state: state, detail: detail)
             if item.isEligible, let value { next[item.id] = Ticket(plan: plan, measurement: value) }
             items.append(item)
         }
@@ -174,12 +179,17 @@ public actor LayeredEngine: LayeredCleaning {
             do {
                 try Task.checkCancellation()
                 guard try !activity().busy(plan) else { throw CleanupError.refused("程序或檔案使用中") }
+                let before = try plan.pathStamp()
                 let current = try plan.inspect(git: SweepGit()) { _ in }
                 guard current == ticket.measurement, plan.state(current) == .eligible else {
                     throw CleanupError.refused("預覽後內容、權限或關聯資料已改變")
                 }
                 try Task.checkCancellation()
-                try applicationValidateAncestors(plan.url)
+                guard try !activity().busy(plan) else { throw CleanupError.refused("重驗期間程序或檔案已開始使用") }
+                try Task.checkCancellation()
+                try plan.validateReview()
+                guard try plan.pathStamp() == before else { throw CleanupError.refused("重驗期間路徑或關聯檔案已變更") }
+                try Task.checkCancellation()
                 moved.append(TrashedItem(originalURL: plan.url, trashURL: try trashOperation(plan.url), bytes: current.bytes))
             } catch { failures.append("\(plan.url.path) — \(error.localizedDescription)") }
         }

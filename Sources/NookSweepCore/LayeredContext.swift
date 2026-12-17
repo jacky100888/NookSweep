@@ -11,6 +11,7 @@ extension SweepPlan {
                   xml.contains("<project>") || xml.contains("<project ") || xml.contains("<project/>") else {
                 throw CleanupError.refused("無法確認 Maven 專案")
             }
+            if ["jar", "war", "ear"].contains(url.pathExtension) { try verifyArchive() }
         case .release:
             guard !url.lastPathComponent.lowercased().contains("debug") else {
                 throw CleanupError.refused("非可辨識發佈封裝")
@@ -42,68 +43,27 @@ extension SweepPlan {
         }
         try verifyArchive()
     }
+}
 
-    private func validatePackage() throws {
-        let invalid = CleanupError.refused("需要一致的 package.json 與 npm v2/v3 package-lock.json，含本機相依或不明套件時保留")
-        func json(_ file: URL) throws -> [String: Any] {
-            guard let object = try JSONSerialization.jsonObject(with: sweepData(file, limit: 32 << 20)) as? [String: Any]
-            else { throw invalid }
-            return object
+extension SweepPlan {
+    func validateMavenFile(_ file: URL, _ info: stat) throws {
+        let unknown = CleanupError.refused("含原始碼、腳本或無法辨認的 Maven 產物，已保留")
+        guard info.st_mode & 0o111 == 0 else { throw unknown }
+        let name = file.lastPathComponent
+        switch url.lastPathComponent {
+        case "classes", "test-classes":
+            guard file.pathExtension == "class", info.st_size >= 10 else { throw unknown }
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            guard let header = try handle.read(upToCount: 10), header.count == 10,
+                  !header.starts(with: [35, 33]) else { throw unknown }
+        case "maven-status":
+            guard ["inputFiles.lst", "createdFiles.lst"].contains(name) else { throw unknown }
+        case "maven-archiver":
+            guard name == "pom.properties" else { throw unknown }
+        case "surefire-reports", "failsafe-reports":
+            guard name.hasPrefix("TEST-"), name.hasSuffix(".xml") else { throw unknown }
+        default: throw unknown
         }
-        let manifest = try json(guards[0])
-        let lock = try json(guards[1])
-        guard let version = lock["lockfileVersion"] as? Int, [2, 3].contains(version),
-              let packages = lock["packages"] as? [String: [String: Any]],
-              let root = packages[""], manifest["workspaces"] == nil else { throw invalid }
-        let projectURL = url.deletingLastPathComponent()
-        for other in ["npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"] {
-            if try sweepStat(projectURL.appendingPathComponent(other)) != nil { throw invalid }
-        }
-        var dependencies = Set<String>()
-        for field in ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] {
-            if manifest[field] == nil && root[field] == nil { continue }
-            guard let declared = manifest[field] as? [String: String], root[field] as? [String: String] == declared else {
-                throw invalid
-            }
-            for (name, spec) in declared {
-                guard !spec.isEmpty, !spec.hasPrefix("file:"), !spec.hasPrefix("link:"), !spec.hasPrefix("."),
-                      !spec.hasPrefix("/"), packages["node_modules/" + name] != nil else { throw invalid }
-                if spec.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+/) != nil,
-                   packages["node_modules/" + name]?["version"] as? String != spec { throw invalid }
-                dependencies.insert(name)
-            }
-        }
-        guard !dependencies.isEmpty else { throw invalid }
-        for (key, package) in packages where !key.isEmpty {
-            guard key.hasPrefix("node_modules/"), package["link"] == nil,
-                  let version = package["version"] as? String,
-                  version.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.+-]+)?/) != nil,
-                  !(package["resolved"] as? String ?? "").hasPrefix("file:") else { throw invalid }
-        }
-        var installed = 0
-        for child in try sweepChildren(url) {
-            if child.lastPathComponent == ".package-lock.json" {
-                guard applicationFileType(try applicationStat(child)) == S_IFREG else { throw invalid }
-                continue
-            }
-            if child.lastPathComponent == ".bin" {
-                for entry in try sweepChildren(child) {
-                    guard applicationFileType(try applicationStat(entry)) == S_IFLNK else { throw invalid }
-                }
-                continue
-            }
-            let modules = child.lastPathComponent.hasPrefix("@") ? try sweepChildren(child) : [child]
-            for module in modules {
-                let key = module.standardizedFileURL.pathComponents.dropFirst(projectURL.standardizedFileURL.pathComponents.count).joined(separator: "/")
-                let metadata = try json(module.appendingPathComponent("package.json"))
-                guard let version = packages[key]?["version"] as? String,
-                      metadata["name"] as? String == String(key.dropFirst("node_modules/".count)),
-                      metadata["version"] as? String == version else {
-                    throw invalid
-                }
-                installed += 1
-            }
-        }
-        guard installed > 0 else { throw invalid }
     }
 }

@@ -57,6 +57,7 @@ func sweepProtected(_ url: URL) -> Bool {
 extension SweepPlan {
     var explanation: String {
         switch kind {
+        case .archive, .iosCache, .androidCache: guidance
         case .modules: "已比對 npm 清單與鎖檔。請確認可重新下載，且套件內沒有手動修改。"
         case .release: "請另存可用的簽章版本、符號檔及發佈備份，再逐項覆核。"
         case .update: "更新包版本低於本機版本，未發現其他更新任務。"
@@ -67,7 +68,7 @@ extension SweepPlan {
 
     func state(_ value: Measurement) -> ItemState {
         guard value.bytes > 0 else { return .blocked("沒有可回收的內容") }
-        let days = kind == .log ? 30 : 7
+        let days = [.log, .archive].contains(kind) ? 30 : 7
         return value.modified > Date().addingTimeInterval(-Double(days) * 86400) ? .recent : .eligible
     }
 
@@ -77,7 +78,7 @@ extension SweepPlan {
         let volume = try applicationStat(parent).st_dev
         guard access(parent.path, W_OK | X_OK) == 0 else { throw unsupported }
         let top = try applicationStat(url)
-        let regular = [.release, .log, .update].contains(kind) ||
+        let regular = [.release, .log, .update, .androidCache].contains(kind) ||
             (kind == .maven && ["jar", "war", "ear"].contains(url.pathExtension))
         guard applicationFileType(top) == (regular ? S_IFREG : S_IFDIR) else { throw unsupported }
         if kind == .maven && !regular &&
@@ -101,6 +102,7 @@ extension SweepPlan {
             digest.update(data: stamp)
         }
         try validateContext()
+        try validateReview()
         var pending = [url]
         var bytes: Int64 = 0
         var count = 0
@@ -128,9 +130,22 @@ extension SweepPlan {
                 continue
             }
             try validateEntry(current, info)
-            if sweepProtected(current) || (kind == .modules && current.lastPathComponent.lowercased() == "data") ||
-                (kind == .maven && ["sh", "bash", "zsh", "py", "js", "bat", "cmd", "ps1", "groovy", "kts", "rb", "pl"]
-                    .contains(current.pathExtension.lowercased())) {
+            if kind == .maven, !regular, applicationFileType(info) == S_IFREG {
+                try validateMavenFile(current, info)
+            }
+            if kind == .modules, applicationFileType(info) == S_IFREG, !packageFileRecognized(current) {
+                throw CleanupError.refused("相依套件內有不明檔案，請先確認備份與重裝方式")
+            }
+            if kind == .iosCache, applicationFileType(info) == S_IFREG {
+                guard info.st_mode & 0o111 == 0,
+                      ["metallib", "metallibcache", "cache", "bin", "map", "icons"].contains(current.pathExtension)
+                else { throw CleanupError.refused("模擬器快取中含不明檔案") }
+            }
+            if kind == .archive { try verifyArchiveMember(current, info: info) }
+            let standardArchive = kind == .archive && (
+                (current.path == url.path && !sweepProtected(current.deletingPathExtension())) ||
+                current.lastPathComponent == "embedded.mobileprovision")
+            if (sweepProtected(current) && !standardArchive) || (kind == .modules && current.lastPathComponent.lowercased() == "data") {
                 throw CleanupError.refused("含受保護資料或自訂檔案（\(current.lastPathComponent)）")
             }
             digest.update(data: identity(current.path, info))
@@ -151,5 +166,38 @@ extension SweepPlan {
         guard identity(url.path, top) == identity(url.path, try applicationStat(url)) else { throw unsupported }
         return Measurement(bytes: bytes, fileCount: count, modified: newest,
                            fingerprint: Data(digest.finalize()).base64EncodedString())
+    }
+}
+
+extension SweepPlan {
+    // Bound the last check to path depth and metadata. The expensive recursive
+    // comparison happens once, before refreshing the process/open-file snapshot.
+    func pathStamp() throws -> Data {
+        try applicationValidateAncestors(url)
+        var digest = SHA256()
+        var item = url
+        while item.path != "/" {
+            try Task.checkCancellation()
+            digest.update(data: identity(item.path, try applicationStat(item),
+                                         full: item.path == url.path || item.path == project?.path))
+            if item.path != url.path {
+                let marker = item.appendingPathComponent(".git")
+                if let info = try sweepStat(marker) {
+                    guard applicationFileType(info) == S_IFDIR else { throw unsupported }
+                    digest.update(data: identity(marker.path, info))
+                    for name in ["index", "HEAD", "index.lock", "packed-refs"] {
+                        let file = marker.appendingPathComponent(name)
+                        if let info = try sweepStat(file) { digest.update(data: identity(file.path, info)) }
+                    }
+                }
+            }
+            item.deleteLastPathComponent()
+        }
+        for file in guards {
+            try applicationValidateAncestors(file)
+            digest.update(data: identity(file.path, try applicationStat(file)))
+        }
+        guard access(url.deletingLastPathComponent().path, W_OK | X_OK) == 0 else { throw unsupported }
+        return Data(digest.finalize())
     }
 }

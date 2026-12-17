@@ -42,7 +42,8 @@ final class SweepCatalog {
 
     private func keep(_ url: URL, _ title: String, _ tier: SweepTier, _ reason: String) {
         if seen.insert(url.standardizedFileURL.path.lowercased()).inserted {
-            preserved.append(SweepCandidate(url: url, title: title, tier: tier, bytes: nil,
+            preserved.append(SweepCandidate(url: url, title: title, tier: tier, bytes: tier == .review ?
+                retainedSize(url, excluding: Set(plans.filter { $0.kind.tier == .review }.map { $0.url.standardizedFileURL.path })) : nil,
                 state: .blocked(reason), detail: reason))
         }
     }
@@ -54,7 +55,10 @@ final class SweepCatalog {
             plans.append(SweepPlan(url: url, kind: kind, title: title, project: project, guards: guards))
         } catch let error as NSError where error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT) {
             return
-        } catch { keep(url, title, kind.tier, error.localizedDescription) }
+        } catch {
+            let guidance = SweepPlan(url: url, kind: kind, title: title).guidance
+            keep(url, title, kind.tier, [error.localizedDescription, guidance].filter { !$0.isEmpty }.joined(separator: " "))
+        }
     }
 
     func collect(_ scope: SweepScope, progress: (ScanProgress) -> Void) throws {
@@ -108,21 +112,26 @@ final class SweepCatalog {
             for date in children(home.appendingPathComponent("Library/Developer/Xcode/Archives"))
                 where date.lastPathComponent.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}/) != nil {
                 for archive in children(date) where archive.pathExtension == "xcarchive" {
-                    keep(archive, "Xcode Archive", .review,
-                         "可能含簽章及唯一 dSYM。先匯出備份，再到 Xcode → Organizer → Archives 核對並管理。")
+                    offer(archive, .archive, "Xcode Archive", guards: [archive.appendingPathComponent("Info.plist")])
                 }
             }
         }
         if scope.iosDevices {
             for device in children(home.appendingPathComponent("Library/Developer/CoreSimulator/Devices"))
                 where UUID(uuidString: device.lastPathComponent) != nil {
-                keep(device, "iOS 模擬器", .review,
+                for cache in ["com.apple.iconservices", "com.apple.Metal", "com.apple.dyld"] {
+                    offer(device.appendingPathComponent("data/Library/Caches/" + cache), .iosCache,
+                          "iOS 系統快取 " + cache, project: device, guards: [device.appendingPathComponent("device.plist")])
+                }
+                keep(device, "iOS 模擬器（不含另列快取）", .review,
                      "裝置可能含 App 資料。請先關機、備份，再到 Xcode → Devices and Simulators → Simulators 管理。")
             }
         }
         if scope.androidDevices {
             for device in children(home.appendingPathComponent(".android/avd")) where device.pathExtension == "avd" {
-                keep(device, "Android 模擬器", .review,
+                offer(device.appendingPathComponent("cache.img"), .androidCache, "Android 快取分割區",
+                      project: device, guards: [device.appendingPathComponent("config.ini")])
+                keep(device, "Android 模擬器（不含另列快取）", .review,
                      "裝置可能含快照、配對設定與資料。先停止並備份，再到 Android Studio → Device Manager 管理。")
             }
         }

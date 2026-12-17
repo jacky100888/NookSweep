@@ -39,6 +39,13 @@ extension SweepPlan {
             if sweepProtected(URL(fileURLWithPath: "/" + leaf, isDirectory: false)),
                leaf != "embedded.mobileprovision" { throw invalid }
             switch url.pathExtension {
+            case "jar", "war", "ear":
+                guard !name.split(separator: "/").contains(where: { $0 == ".git" || $0 == ".codegraph" }),
+                      name.hasSuffix("/") || ["class", "xml", "properties", "kotlin_module", "mf", "sf", "rsa"]
+                        .contains((leaf as NSString).pathExtension.lowercased()) else { throw invalid }
+                if url.pathExtension == "jar" { identified = identified || name.hasSuffix(".class") }
+                if url.pathExtension == "war" { identified = identified || name == "WEB-INF/web.xml" }
+                if url.pathExtension == "ear" { identified = identified || name == "META-INF/application.xml" }
             case "apk": identified = identified || name == "AndroidManifest.xml"
             case "aab": identified = identified || name == "base/manifest/AndroidManifest.xml"
             case "ipa": identified = identified || name.wholeMatch(of: /Payload\/[^\/]+\.app\/Info\.plist/) != nil
