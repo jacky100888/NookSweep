@@ -13,6 +13,7 @@ struct CenterView: View {
             Divider()
             footerBar
         }
+        .frame(minWidth: 320, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .navigationTitle("")
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
@@ -116,56 +117,143 @@ struct CenterView: View {
                             .lineLimit(1)
                             .fixedSize()
                         Spacer(minLength: 8)
-                        kpiPillsRow
+                        kpiPillsSingleLineRow
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("清理中心")
                             .font(.system(size: 20, weight: .semibold))
                             .lineLimit(1)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            kpiPillsRow
-                        }
+                        kpiPillsCompactRow
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("清理中心")
+                            .font(.system(size: 20, weight: .semibold))
+                            .lineLimit(1)
+                        kpiPillsTwoByTwoGrid
                     }
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
     }
 
-    private var kpiPillsRow: some View {
+    private var kpiPillsSingleLineRow: some View {
         HStack(spacing: 8) {
             kpiPill(
                 title: "全部",
                 safety: nil,
                 symbol: nil,
                 foreground: .primary,
-                background: Color.secondary.opacity(0.12)
+                background: Color.secondary.opacity(0.12),
+                compactTwoLine: false
             )
             kpiPill(
                 title: CenterSafety.safe.rawValue,
                 safety: .safe,
                 symbol: CenterTheme.symbol(for: .safe),
                 foreground: CenterTheme.safeForeground,
-                background: CenterTheme.safeBackground
+                background: CenterTheme.safeBackground,
+                compactTwoLine: false
             )
             kpiPill(
                 title: CenterSafety.review.rawValue,
                 safety: .review,
                 symbol: CenterTheme.symbol(for: .review),
                 foreground: CenterTheme.reviewForeground,
-                background: CenterTheme.reviewBackground
+                background: CenterTheme.reviewBackground,
+                compactTwoLine: false
             )
             kpiPill(
                 title: CenterSafety.protected.rawValue,
                 safety: .protected,
                 symbol: CenterTheme.symbol(for: .protected),
                 foreground: CenterTheme.protectedForeground,
-                background: CenterTheme.protectedBackground
+                background: CenterTheme.protectedBackground,
+                compactTwoLine: false
             )
         }
         .padding(.vertical, 2)
+    }
+
+    private var kpiPillsCompactRow: some View {
+        HStack(spacing: 6) {
+            kpiPill(
+                title: "全部",
+                safety: nil,
+                symbol: nil,
+                foreground: .primary,
+                background: Color.secondary.opacity(0.12),
+                compactTwoLine: true
+            )
+            kpiPill(
+                title: CenterSafety.safe.rawValue,
+                safety: .safe,
+                symbol: CenterTheme.symbol(for: .safe),
+                foreground: CenterTheme.safeForeground,
+                background: CenterTheme.safeBackground,
+                compactTwoLine: true
+            )
+            kpiPill(
+                title: CenterSafety.review.rawValue,
+                safety: .review,
+                symbol: CenterTheme.symbol(for: .review),
+                foreground: CenterTheme.reviewForeground,
+                background: CenterTheme.reviewBackground,
+                compactTwoLine: true
+            )
+            kpiPill(
+                title: CenterSafety.protected.rawValue,
+                safety: .protected,
+                symbol: CenterTheme.symbol(for: .protected),
+                foreground: CenterTheme.protectedForeground,
+                background: CenterTheme.protectedBackground,
+                compactTwoLine: true
+            )
+        }
+    }
+
+    private var kpiPillsTwoByTwoGrid: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                kpiPill(
+                    title: "全部",
+                    safety: nil,
+                    symbol: nil,
+                    foreground: .primary,
+                    background: Color.secondary.opacity(0.12),
+                    compactTwoLine: true
+                )
+                kpiPill(
+                    title: CenterSafety.safe.rawValue,
+                    safety: .safe,
+                    symbol: CenterTheme.symbol(for: .safe),
+                    foreground: CenterTheme.safeForeground,
+                    background: CenterTheme.safeBackground,
+                    compactTwoLine: true
+                )
+            }
+            HStack(spacing: 6) {
+                kpiPill(
+                    title: CenterSafety.review.rawValue,
+                    safety: .review,
+                    symbol: CenterTheme.symbol(for: .review),
+                    foreground: CenterTheme.reviewForeground,
+                    background: CenterTheme.reviewBackground,
+                    compactTwoLine: true
+                )
+                kpiPill(
+                    title: CenterSafety.protected.rawValue,
+                    safety: .protected,
+                    symbol: CenterTheme.symbol(for: .protected),
+                    foreground: CenterTheme.protectedForeground,
+                    background: CenterTheme.protectedBackground,
+                    compactTwoLine: true
+                )
+            }
+        }
     }
 
     private func kpiPill(
@@ -173,7 +261,8 @@ struct CenterView: View {
         safety: CenterSafety?,
         symbol: String?,
         foreground: Color,
-        background: Color
+        background: Color,
+        compactTwoLine: Bool
     ) -> some View {
         let isActive = model.safetyFilter == safety
         let count = model.count(for: safety)
@@ -184,32 +273,83 @@ struct CenterView: View {
         return Button {
             model.safetyFilter = (safety != nil && model.safetyFilter == safety) ? nil : safety
         } label: {
-            HStack(spacing: 5) {
-                if let symbol {
-                    Image(systemName: symbol)
-                        .font(.caption)
-                        .foregroundStyle(foreground)
+            Group {
+                if compactTwoLine {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            if let symbol {
+                                Image(systemName: symbol)
+                                    .font(.caption2)
+                                    .foregroundStyle(foreground)
+                            }
+                            Text(title)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .lineLimit(1)
+                                .foregroundStyle(isActive ? foreground : .primary)
+                            Spacer(minLength: 2)
+                            Text("\(count)")
+                                .font(.system(size: 11, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(isActive ? foreground : .secondary)
+                                .lineLimit(1)
+                        }
+                        Text(sizeText)
+                            .font(.system(size: 11, weight: .medium))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(isActive ? foreground : .secondary)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        isActive ? background : Color.secondary.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 8)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(isActive ? CenterTheme.brandPrimary : Color.clear, lineWidth: 1.5)
+                    )
+                } else {
+                    HStack(spacing: 5) {
+                        if let symbol {
+                            Image(systemName: symbol)
+                                .font(.caption)
+                                .foregroundStyle(foreground)
+                        }
+                        Text("\(title) \(count) · \(sizeText)")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .fixedSize()
+                            .foregroundStyle(isActive ? foreground : .primary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        isActive ? background : Color.secondary.opacity(0.08),
+                        in: Capsule()
+                    )
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(isActive ? CenterTheme.brandPrimary : Color.clear, lineWidth: 1.5)
+                    )
                 }
-                Text("\(title) \(count) · \(sizeText)")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
-                    .foregroundStyle(isActive ? foreground : .primary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                isActive ? background : Color.secondary.opacity(0.08),
-                in: Capsule()
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(isActive ? CenterTheme.brandPrimary : Color.clear, lineWidth: 1.5)
-            )
         }
         .buttonStyle(.plain)
         .help("依\(title)篩選清單（保留既有選取）")
+        .accessibilityIdentifier(kpiIdentifier(for: safety))
+    }
+
+    private func kpiIdentifier(for safety: CenterSafety?) -> String {
+        switch safety {
+        case nil: "center.kpi.all"
+        case .safe: "center.kpi.safe"
+        case .review: "center.kpi.review"
+        case .protected: "center.kpi.protected"
+        }
     }
 
     // MARK: - Main Content
@@ -796,6 +936,7 @@ struct CenterView: View {
             }
         }
         .listStyle(.inset(alternatesRowBackgrounds: true))
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 100, maxHeight: .infinity)
     }
 
     private var aiGroupedList: some View {
@@ -836,6 +977,7 @@ struct CenterView: View {
             }
         }
         .listStyle(.inset)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 100, maxHeight: .infinity)
     }
 
     private func toolDisplayName(_ toolID: String, in items: [CenterItem]) -> String {
@@ -1076,6 +1218,7 @@ struct CenterView: View {
         .disabled(model.selectedItems.isEmpty || model.busy)
         .fixedSize()
         .layoutPriority(2)
+        .accessibilityIdentifier("center.footer.primary")
     }
 
     private var selectionSummaryText: String {

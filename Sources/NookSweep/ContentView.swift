@@ -3,10 +3,22 @@ import NookSweepCore
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var center = CenterModel(engine: CenterEngine())
-    @StateObject private var applications = ApplicationsModel(automaticallyScans: false)
+    @StateObject private var center: CenterModel
+    @StateObject private var applications: ApplicationsModel
     @ObservedObject var monitor: StatusModel
     @ObservedObject var updates: AppUpdateModel
+
+    init(
+        monitor: StatusModel,
+        updates: AppUpdateModel,
+        center: @autoclosure @escaping () -> CenterModel = CenterModel(engine: CenterEngine()),
+        applications: @autoclosure @escaping () -> ApplicationsModel = ApplicationsModel(automaticallyScans: false)
+    ) {
+        self.monitor = monitor
+        self.updates = updates
+        _center = StateObject(wrappedValue: center())
+        _applications = StateObject(wrappedValue: applications())
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -23,10 +35,10 @@ struct ContentView: View {
                 ApplicationsView(model: applications)
             }
         }
-        .frame(minWidth: 980, minHeight: 640)
         .safeAreaInset(edge: .top, spacing: 0) {
             UpdateNoticeView(model: updates)
         }
+        .frame(minWidth: 980, minHeight: 640)
         .task {
             updates.checkForUpdates(automatic: true)
         }

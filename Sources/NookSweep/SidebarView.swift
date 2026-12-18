@@ -23,19 +23,21 @@ struct SidebarView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.vertical, 12)
 
             List(AppSection.allCases, selection: $model.section) { section in
                 Label(section.rawValue, systemImage: section.symbol)
                     .tag(section)
             }
             .listStyle(.sidebar)
+            .frame(minHeight: 96, maxHeight: .infinity)
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 Label("這部 Mac", systemImage: "internaldrive")
                     .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
 
                 if let disk = model.disk {
                     ProgressView(value: disk.fraction)
@@ -47,11 +49,12 @@ struct SidebarView: View {
                     Text("容量 \(formatBytes(disk.total)) · 含系統可回收空間")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                 } else {
                     Text("無法讀取磁碟容量")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
 
                 Divider()
@@ -59,18 +62,22 @@ struct SidebarView: View {
                 Label("僅移至系統垃圾桶", systemImage: "checkmark.shield.fill")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(CenterTheme.safeForeground)
+                    .lineLimit(1)
                 Text("本機只讀掃描 · 不需管理員權限")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
 
                 Button("使用說明", systemImage: "questionmark.circle") {
                     openWindow(id: "help")
                 }
                 .buttonStyle(.borderless)
                 .font(.caption)
+                .lineLimit(1)
+                .accessibilityIdentifier("sidebar.help")
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
     }
 }
